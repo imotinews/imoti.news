@@ -2,4 +2,4 @@
 
 // Public pages show "Coming soon" instead of articles. Set to false to bring
 // the site back online.
-export const SITE_PAUSED = true;
+export const SITE_PAUSED = false;
