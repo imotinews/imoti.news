@@ -16,6 +16,7 @@ export default async function ArticlePreviewPage({
     prisma.article.findUnique({
       where: { id },
       include: { category: true, photos: { orderBy: { order: "asc" } } },
+      omit: { evidence: false },
     }),
     prisma.stockPhoto.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
   ]);
@@ -33,6 +34,11 @@ export default async function ArticlePreviewPage({
     quote?: { text: string; by: string } | null;
     overlapWithOriginal?: number | null;
     checks?: string[];
+    writer?: "claude";
+    sourceName?: string;
+    sourceUrl?: string;
+    review?: string[];
+    originalText?: string;
   };
   let evidence: Evidence | null = null;
   if (article.evidence) {
@@ -74,7 +80,53 @@ export default async function ArticlePreviewPage({
               <p key={index}>{paragraph}</p>
             ))}
           </div>
-          {evidence && (
+          {evidence?.writer === "claude" && (
+            <details className="mt-8 rounded-md border border-border bg-muted p-4 text-sm">
+              <summary className="cursor-pointer font-medium text-foreground">
+                Доказателства за написването
+              </summary>
+              <div className="mt-3 space-y-3 text-muted-foreground">
+                <p>
+                  Написана от Claude като преразказ и проверена срещу оригинала.
+                  {typeof evidence.overlapWithOriginal === "number"
+                    ? ` Съвпадение на 5-думови фрази: ${(evidence.overlapWithOriginal * 100).toFixed(1)}% (праг 10%).`
+                    : ""}
+                </p>
+                <p className="break-all">
+                  Източник: {evidence.sourceName} ·{" "}
+                  <a href={evidence.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                    {evidence.sourceUrl}
+                  </a>
+                </p>
+                <p className="font-medium text-foreground">Проверки</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  {(evidence.checks ?? []).map((check, index) => (
+                    <li key={index}>{check}</li>
+                  ))}
+                </ul>
+                {(evidence.review?.length ?? 0) > 0 && (
+                  <>
+                    <p className="font-medium text-foreground">Поправки при прочита по смисъл</p>
+                    <ul className="list-disc space-y-1 pl-5">
+                      {evidence.review!.map((note, index) => (
+                        <li key={index}>{note}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {evidence.originalText && (
+                  <details>
+                    <summary className="cursor-pointer font-medium text-foreground">
+                      Копие на оригинала към датата на писане (само за админа)
+                    </summary>
+                    <p className="mt-2 whitespace-pre-wrap text-xs">{evidence.originalText}</p>
+                  </details>
+                )}
+                {evidence.recordedAt && <p className="text-xs">Записано: {new Date(evidence.recordedAt).toLocaleString("bg-BG")}</p>}
+              </div>
+            </details>
+          )}
+          {evidence && evidence.writer !== "claude" && (
             <details className="mt-8 rounded-md border border-border bg-muted p-4 text-sm">
               <summary className="cursor-pointer font-medium text-foreground">
                 Доказателства за написването

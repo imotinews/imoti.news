@@ -1,0 +1,128 @@
+// Puts written drafts into the admin as drafts. Never publishes. Each file is
+// checked again first, and one that does not pass is not saved.
+//
+//   npx tsx scripts/save-draft.ts drafts/gotovi/a.txt drafts/gotovi/b.txt
+//   npx tsx scripts/save-draft.ts --record drafts/gotovi/a.txt
+//       only (re)writes the evidence record of an article already saved
+//
+// The draft header also needs:
+//   category: <category slug>
+//   inbox: <id of the collected item>
+//   review: <what the second read corrected>   (any number of lines, optional)
+//
+// Every saved draft keeps an evidence record: source, link, check results,
+// corrections and a copy of the original text as it was when it was read.
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { prisma } from "../src/lib/prisma";
+import { deriveExcerpt, generateUniqueSlug } from "../src/lib/article-helpers";
+
+const recordOnly = process.argv.includes("--record");
+
+function findOriginal(id: string): string {
+  const root = path.join("drafts", "inbox");
+  for (const day of readdirSync(root).sort().reverse()) {
+    const file = path.join(root, day, `${id}.txt`);
+    if (existsSync(file)) return file;
+  }
+  throw new Error(`Няма запазен оригинал за ${id}.`);
+}
+
+async function save(file: string) {
+  const [head, ...blocks] = readFileSync(file, "utf8").replace(/^﻿/, "").replace(/\r/g, "").trim().split(/\n\s*\n/);
+  const field = (name: string) => head.match(new RegExp(`^${name}:\\s*(.+)$`, "m"))?.[1].trim() ?? "";
+  const [inbox, categorySlug, title] = [field("inbox"), field("category"), field("title")];
+  if (!inbox || !categorySlug || !title) throw new Error("Липсва inbox:, category: или title: в черновата.");
+
+  const original = findOriginal(inbox);
+  let report: string;
+  try {
+    report = execFileSync(
+      process.execPath,
+      [path.join("node_modules", "tsx", "dist", "cli.mjs"), path.join("scripts", "check-article.ts"), file, "--original", original],
+      { stdio: "pipe", encoding: "utf8" }
+    );
+  } catch {
+    throw new Error("Не минава проверката. Пусни check-article.ts, за да видиш защо.");
+  }
+  const overlap = report.match(/Съвпадение с оригинала: ([\d.]+)%/)?.[1];
+  const checks = report
+    .split(/\r?\n/)
+    .filter((line) => /^(OK|ВНИМАНИЕ)/.test(line))
+    .map((line) => line.replace(/\s+/g, " ").trim());
+  const originalText = readFileSync(original, "utf8").replace(/^(?:source|url):.*\r?\n/gm, "").trim();
+  const review = [...head.matchAll(/^review:\s*(.+)$/gm)].map((m) => m[1].trim());
+  const evidenceFor = (sourceName: string, sourceUrl: string, recordedAt: Date) =>
+    JSON.stringify({
+      writer: "claude",
+      sourceName,
+      sourceUrl,
+      recordedAt: recordedAt.toISOString(),
+      overlapWithOriginal: overlap ? Number(overlap) / 100 : null,
+      checks,
+      review,
+      originalText,
+    });
+
+  const [claim, category] = await Promise.all([
+    prisma.scrapedUrl.findUnique({ where: { id: inbox }, include: { source: true } }),
+    prisma.category.findUnique({ where: { slug: categorySlug } }),
+  ]);
+  if (!claim?.source) throw new Error("Събраният запис не е намерен.");
+  if (!category) throw new Error(`Няма категория ${categorySlug}.`);
+  const existing = await prisma.article.findFirst({
+    where: { originalUrl: claim.url },
+    select: { id: true, createdAt: true },
+  });
+  if (recordOnly) {
+    if (!existing) throw new Error("Няма записана новина от този линк.");
+    await prisma.article.update({
+      where: { id: existing.id },
+      data: { evidence: evidenceFor(claim.source.name, claim.url, existing.createdAt) },
+    });
+    console.log(`Записани доказателства: ${title}`);
+    return;
+  }
+  if (existing) throw new Error("Вече има новина от този линк.");
+
+  const content = blocks.map((b) => b.trim()).filter(Boolean).join("\n");
+  const article = await prisma.article.create({
+    data: {
+      slug: await generateUniqueSlug(title),
+      title,
+      excerpt: deriveExcerpt(content),
+      rewrittenContent: content,
+      originalUrl: claim.url,
+      sourceName: claim.source.name,
+      sourceId: claim.sourceId,
+      categoryId: category.id,
+      status: "draft",
+      aiGenerated: true,
+      evidence: evidenceFor(claim.source.name, claim.url, new Date()),
+    },
+  });
+  await prisma.scrapedUrl.update({ where: { id: inbox }, data: { status: "created", articleId: article.id } });
+  console.log(`Чернова: ${title}\n  https://imoti.news/admin/articles/${article.id}`);
+}
+
+async function main() {
+  const files = process.argv.slice(2).filter((arg) => arg !== "--record");
+  if (files.length === 0) throw new Error("Кажи кои файлове да запиша.");
+  for (const file of files) {
+    await save(file).catch((error) => {
+      console.log(`НЕ Е ЗАПИСАНА ${file}: ${(error as Error).message}`);
+      process.exitCode = 1;
+    });
+  }
+}
+
+main()
+  .catch((error) => {
+    console.error((error as Error).message);
+    process.exitCode = 2;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+    process.exit();
+  });
