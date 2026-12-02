@@ -75,11 +75,13 @@ async function save(file: string) {
     const [old, newCategory] = await Promise.all([
       prisma.article.findUnique({
         where: { id: replaces },
-        select: { title: true, excerpt: true, rewrittenContent: true, originalUrl: true, sourceName: true, legacyContent: true },
+        select: { status: true, title: true, excerpt: true, rewrittenContent: true, originalUrl: true, sourceName: true, legacyContent: true },
       }),
       prisma.category.findUnique({ where: { slug: categorySlug } }),
     ]);
     if (!old) throw new Error("Статията за преразказване не е намерена.");
+    // A published article is never taken off the site by a rewrite.
+    if (old.status === "published") throw new Error("Статията е публикувана и не се променя.");
     if (!newCategory) throw new Error(`Няма категория ${categorySlug}.`);
     await prisma.article.update({
       where: { id: replaces },
