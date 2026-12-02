@@ -8,6 +8,7 @@ import ArticleImage from "@/components/articles/ArticleImage";
 import { getPublishedBySlug } from "@/lib/queries";
 import { siteUrl } from "@/lib/newsletter/resend-client";
 import { UNSPLASH_HOME_URL } from "@/lib/images/unsplash";
+import { isAiIllustration } from "@/lib/images/ai-illustration";
 
 function formatDate(date: Date | null) {
   if (!date) return "";
@@ -131,6 +132,11 @@ export default async function ArticlePage({
                   <a href={UNSPLASH_HOME_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
                     Unsplash
                   </a>
+                </p>
+              )}
+              {isAiIllustration(article.imageUrl) && (
+                <p className="mt-1.5 text-right text-[11px] text-muted-foreground">
+                  Илюстрация: изкуствен интелект
                 </p>
               )}
             </div>
