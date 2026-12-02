@@ -96,8 +96,9 @@ export async function updateArticle(id: string, formData: FormData) {
       originalUrl,
       categoryId,
       status,
+      // A hidden article keeps its first publication date for when it returns.
       publishedAt:
-        status === "published" ? (existing?.publishedAt ?? new Date()) : null,
+        status === "published" ? (existing?.publishedAt ?? new Date()) : (existing?.publishedAt ?? null),
     },
   });
 
@@ -114,9 +115,12 @@ export async function updateArticle(id: string, formData: FormData) {
 export async function publishArticle(id: string) {
   await requireAdmin();
 
+  // Re-publishing an article that was already out keeps its original date, so
+  // an older story does not jump to the top as today's news.
+  const existing = await prisma.article.findUnique({ where: { id }, select: { publishedAt: true } });
   const article = await prisma.article.update({
     where: { id },
-    data: { status: "published", publishedAt: new Date() },
+    data: { status: "published", publishedAt: existing?.publishedAt ?? new Date() },
   });
 
   await applyCategoryStockPhotoFallback(id);

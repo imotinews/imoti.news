@@ -8,7 +8,6 @@ import {
 import { getPriceStatsSummary, getLatestMarketPriceStats } from "@/lib/actions/price-stats";
 import { sourceLabel } from "@/lib/price-stats/labels";
 import BlobUploadInput from "@/components/admin/BlobUploadInput";
-import PriceStatsScrapeButton from "@/components/admin/PriceStatsScrapeButton";
 
 const MAX_STATS = 5;
 
@@ -120,10 +119,6 @@ export default async function AdminMarketWatchPage() {
           събиране на данни засега — представянето на живия сайт (Market Watch тайла, графики) е
           следваща стъпка.
         </p>
-
-        <div className="mt-4">
-          <PriceStatsScrapeButton />
-        </div>
 
         {priceStatsSummary.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted-foreground">

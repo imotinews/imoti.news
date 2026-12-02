@@ -1,15 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { deleteSource } from "@/lib/actions/sources";
-import { runScraperNow } from "@/lib/actions/scraper";
-import ScrapeButton from "@/components/admin/ScrapeButton";
-import ScrapeProgressPanel from "@/components/admin/ScrapeProgressPanel";
-import SourceScrapeButton from "@/components/admin/SourceScrapeButton";
-
-// The "Скрейпвай сега" / "Провери сега" server actions run on this route --
-// without this they inherit Vercel's low implicit default, nowhere near
-// enough time for a full run across every source.
-export const maxDuration = 300;
 
 const STATS_WINDOW_DAYS = 3;
 
@@ -19,7 +10,7 @@ const STATUS_LABEL: Record<string, string> = {
   similar_duplicate: "прилича на друга",
   too_old: "твърде стара",
   error: "грешка",
-  signal: "сигнал (радар)",
+  signal: "събрана / в радара",
 };
 
 const STATUS_CLASS: Record<string, string> = {
@@ -32,10 +23,7 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 export default async function AdminSourcesPage() {
-  const [sources, latestRun] = await Promise.all([
-    prisma.source.findMany({ orderBy: { name: "asc" } }),
-    prisma.scrapeRun.findFirst({ orderBy: { startedAt: "desc" } }),
-  ]);
+  const sources = await prisma.source.findMany({ orderBy: { name: "asc" } });
 
   const windowStart = new Date(Date.now() - STATS_WINDOW_DAYS * 24 * 60 * 60 * 1000);
   const sourceIds = sources.map((s) => s.id);
@@ -68,20 +56,18 @@ export default async function AdminSourcesPage() {
     <div>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Източници</h1>
-        <div className="flex gap-3">
-          <form action={runScraperNow}>
-            <ScrapeButton />
-          </form>
-          <Link
-            href="/admin/sources/new"
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90"
-          >
-            + Нов източник
-          </Link>
-        </div>
+        <Link
+          href="/admin/sources/new"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90"
+        >
+          + Нов източник
+        </Link>
       </div>
 
-      <ScrapeProgressPanel initialRun={latestRun} />
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+        Новините се събират на компютъра на редактора, не от сайта. За ново събиране напиши на Claude
+        „събери сега“.
+      </p>
 
       <div className="mt-6 overflow-x-auto rounded-lg border border-border bg-background">
         <table className="w-full text-left text-sm">
@@ -164,7 +150,6 @@ export default async function AdminSourcesPage() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex justify-end gap-3">
-                    <SourceScrapeButton sourceId={source.id} />
                     <Link
                       href={`/admin/sources/${source.id}/edit`}
                       className="text-primary hover:underline"

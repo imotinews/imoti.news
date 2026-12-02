@@ -1,9 +1,5 @@
 import { prisma } from "@/lib/prisma";
 import { toggleSchedule } from "@/lib/actions/calendar";
-import ScheduleRunButton from "@/components/admin/ScheduleRunButton";
-
-// "Пусни сега" reads a PDF and asks AI for a few headlines -- more than the default.
-export const maxDuration = 60;
 
 const WEEKDAYS = ["неделя", "понеделник", "вторник", "сряда", "четвъртък", "петък", "събота"];
 
@@ -25,8 +21,8 @@ export default async function AdminCalendarPage() {
     <div>
       <h1 className="text-2xl font-bold tracking-tight text-foreground">Календар на публикациите</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        Повтарящи се неща, за които знаем, че идват. В очаквания ден системата проверява реалния източник и
-        прави чернова само ако наистина има нещо ново. Нищо не се публикува само.
+        Повтарящи се неща, за които знаем, че идват. Автоматичната проверка е спряна, докато календарът
+        не бъде преработен.
       </p>
 
       <div className="mt-6 overflow-x-auto rounded-lg border border-border bg-background">
@@ -38,13 +34,12 @@ export default async function AdminCalendarPage() {
               <th className="px-4 py-3 font-medium">Следва</th>
               <th className="px-4 py-3 font-medium">Последно</th>
               <th className="px-4 py-3 font-medium">Активен</th>
-              <th className="px-4 py-3 font-medium"></th>
             </tr>
           </thead>
           <tbody>
             {schedules.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
+                <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
                   Няма записи в календара.
                 </td>
               </tr>
@@ -90,9 +85,6 @@ export default async function AdminCalendarPage() {
                       {schedule.active ? "Да" : "Не"}
                     </button>
                   </form>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <ScheduleRunButton id={schedule.id} />
                 </td>
               </tr>
             ))}

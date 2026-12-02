@@ -1,23 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { runPriceStatsScrape, type PriceStatsSourceResult } from "@/lib/price-stats/run";
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session) {
-    throw new Error("Не сте влезли в системата.");
-  }
-}
-
-export async function runPriceStatsScrapeNow(): Promise<PriceStatsSourceResult[]> {
-  await requireAdmin();
-  const results = await runPriceStatsScrape();
-  revalidatePath("/admin/market-watch");
-  return results;
-}
 
 export type PriceStatsSourceSummary = {
   source: string;

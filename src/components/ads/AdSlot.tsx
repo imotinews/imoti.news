@@ -1,8 +1,8 @@
 const POSITION_CONFIG = {
-  header: { label: "Реклама · Header banner", className: "h-[90px] w-full" },
-  footer: { label: "Реклама · Footer banner", className: "h-[90px] w-full" },
-  sidebar: { label: "Реклама · Sidebar", className: "h-[250px] w-full max-w-[300px]" },
-  in_article: { label: "Реклама · In-article", className: "h-[250px] w-full" },
+  header: { className: "h-[90px] w-full" },
+  footer: { className: "h-[90px] w-full" },
+  sidebar: { className: "h-[250px] w-full max-w-[300px]" },
+  in_article: { className: "h-[250px] w-full" },
 } as const;
 
 export type AdPosition = keyof typeof POSITION_CONFIG;
@@ -16,7 +16,7 @@ export type AdSlotAd = {
 };
 
 export default function AdSlot({ position, ad }: { position: AdPosition; ad?: AdSlotAd | null }) {
-  const { label, className } = POSITION_CONFIG[position];
+  const { className } = POSITION_CONFIG[position];
 
   if (ad?.htmlCode) {
     return (
@@ -45,11 +45,6 @@ export default function AdSlot({ position, ad }: { position: AdPosition; ad?: Ad
     );
   }
 
-  return (
-    <div
-      className={`mx-auto flex items-center justify-center rounded-md border border-dashed border-border bg-muted text-xs text-muted-foreground transition-colors hover:border-primary/50 ${className}`}
-    >
-      {label}
-    </div>
-  );
+  // The place stays in the layout, but nothing shows until a banner is added.
+  return null;
 }
