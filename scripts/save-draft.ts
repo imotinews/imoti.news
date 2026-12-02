@@ -9,6 +9,9 @@
 //   category: <category slug>
 //   inbox: <id of the collected item>
 //   review: <what the second read corrected>   (any number of lines, optional)
+//   replaces: <article id>   (optional: retell an existing article; its text is
+//       replaced, it becomes a draft and keeps its address and publication date.
+//       The original comes from fetch-old.ts and inbox: is the article id.)
 //
 // Every saved draft keeps an evidence record: source, link, check results,
 // corrections and a copy of the original text as it was when it was read.
@@ -65,6 +68,39 @@ async function save(file: string) {
       originalText,
     });
 
+  const content = blocks.map((b) => b.trim()).filter(Boolean).join("\n");
+
+  const replaces = field("replaces");
+  if (replaces) {
+    const [old, newCategory] = await Promise.all([
+      prisma.article.findUnique({
+        where: { id: replaces },
+        select: { title: true, excerpt: true, rewrittenContent: true, originalUrl: true, sourceName: true, legacyContent: true },
+      }),
+      prisma.category.findUnique({ where: { slug: categorySlug } }),
+    ]);
+    if (!old) throw new Error("Статията за преразказване не е намерена.");
+    if (!newCategory) throw new Error(`Няма категория ${categorySlug}.`);
+    await prisma.article.update({
+      where: { id: replaces },
+      data: {
+        title,
+        excerpt: deriveExcerpt(content),
+        rewrittenContent: content,
+        categoryId: newCategory.id,
+        status: "draft",
+        aiGenerated: true,
+        // The first version is kept, so the change can be undone.
+        legacyContent:
+          old.legacyContent ??
+          JSON.stringify({ title: old.title, excerpt: old.excerpt, rewrittenContent: old.rewrittenContent }),
+        evidence: evidenceFor(old.sourceName, old.originalUrl, new Date()),
+      },
+    });
+    console.log(`Преразказана (чернова): ${title}\n  https://imoti.news/admin/articles/${replaces}`);
+    return;
+  }
+
   const [claim, category] = await Promise.all([
     prisma.scrapedUrl.findUnique({ where: { id: inbox }, include: { source: true } }),
     prisma.category.findUnique({ where: { slug: categorySlug } }),
@@ -86,7 +122,6 @@ async function save(file: string) {
   }
   if (existing) throw new Error("Вече има новина от този линк.");
 
-  const content = blocks.map((b) => b.trim()).filter(Boolean).join("\n");
   const article = await prisma.article.create({
     data: {
       slug: await generateUniqueSlug(title),

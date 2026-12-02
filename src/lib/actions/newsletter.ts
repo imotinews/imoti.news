@@ -1,8 +1,6 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { resend, FROM_EMAIL, siteUrl } from "@/lib/newsletter/resend-client";
-import { confirmationEmail } from "@/lib/newsletter/templates";
 
 export type SubscribeState = {
   status: "idle" | "success" | "already" | "error";
@@ -27,41 +25,18 @@ export async function subscribeToNewsletter(
     return { status: "already", message: "Този имейл вече е абониран." };
   }
 
-  const subscriber =
-    existing ??
-    (await prisma.newsletterSubscriber.create({
-      data: { email },
-    }));
-
-  const confirmUrl = siteUrl(`/potvardi?token=${subscriber.token}`);
-  const { subject, html } = confirmationEmail(confirmUrl);
-
-  try {
-    const { error } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: email,
-      subject,
-      html,
-    });
-
-    if (error) {
-      console.error("[newsletter] Resend rejected confirmation email:", error);
-      return {
-        status: "error",
-        message: "Неуспешно изпращане на имейл за потвърждение. Опитай отново по-късно.",
-      };
-    }
-  } catch (error) {
-    console.error("[newsletter] failed to send confirmation email:", error);
-    return {
-      status: "error",
-      message: "Неуспешно изпращане на имейл за потвърждение. Опитай отново по-късно.",
-    };
-  }
+  // Sending is not set up yet (owner's decision, 2026-12-02): the address is
+  // only stored, unconfirmed. The confirmation email (confirmationEmail in
+  // lib/newsletter) goes out to the stored addresses once the newsletter starts.
+  await prisma.newsletterSubscriber.upsert({
+    where: { email },
+    create: { email },
+    update: {},
+  });
 
   return {
     status: "success",
-    message: "Провери пощата си и потвърди абонамента.",
+    message: "Благодарим, че се записахте! Ще получите писмо за потвърждение, когато бюлетинът стартира.",
   };
 }
 
