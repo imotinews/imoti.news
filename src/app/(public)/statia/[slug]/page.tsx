@@ -7,8 +7,9 @@ import NewsletterForm from "@/components/layout/NewsletterForm";
 import ArticleImage from "@/components/articles/ArticleImage";
 import { getPublishedBySlug } from "@/lib/queries";
 import { siteUrl } from "@/lib/newsletter/resend-client";
-import { UNSPLASH_HOME_URL } from "@/lib/images/unsplash";
-import { isAiIllustration } from "@/lib/images/ai-illustration";
+import { isMeaningfulImage } from "@/lib/images/meaningful";
+import ArticleBody, { parseArticleBlocks } from "@/components/articles/ArticleBody";
+import ShareButtons from "@/components/articles/ShareButtons";
 
 function formatDate(date: Date | null) {
   if (!date) return "";
@@ -66,9 +67,11 @@ export default async function ArticlePage({
     notFound();
   }
 
-  const paragraphs = article.rewrittenContent.split("\n").filter(Boolean);
-  const firstHalf = paragraphs.slice(0, Math.ceil(paragraphs.length / 2));
-  const secondHalf = paragraphs.slice(Math.ceil(paragraphs.length / 2));
+  const blocks = parseArticleBlocks(article.rewrittenContent);
+  const firstHalf = blocks.slice(0, Math.ceil(blocks.length / 2));
+  const secondHalf = blocks.slice(Math.ceil(blocks.length / 2));
+  const showImage = isMeaningfulImage(article.imageUrl);
+  const articleUrl = siteUrl(`/statia/${article.slug}`);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -98,61 +101,37 @@ export default async function ArticlePage({
           {article.category && (
             <Link
               href={`/kategoriya/${article.category.slug}`}
-              className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+              className="inline-block rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
             >
               {article.category.name}
             </Link>
           )}
 
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
             {article.title}
           </h1>
 
-          <p className="mt-3 text-xs text-muted-foreground">
+          <p className="mt-3 text-base text-muted-foreground">
             {formatDate(article.publishedAt)}
           </p>
 
-          {article.imageUrl && (
+          {showImage && (
             <div className="mt-5">
               <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg">
                 <ArticleImage src={article.imageUrl} alt={article.title} sizes="(min-width: 1024px) 66vw, 100vw" />
               </div>
-              {article.imageAttributionName && article.imageAttributionUrl && (
-                <p className="mt-1.5 text-right text-[11px] text-muted-foreground">
-                  Photo by{" "}
-                  <a
-                    href={article.imageAttributionUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:underline"
-                  >
-                    {article.imageAttributionName}
-                  </a>{" "}
-                  on{" "}
-                  <a href={UNSPLASH_HOME_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                    Unsplash
-                  </a>
-                </p>
-              )}
-              {isAiIllustration(article.imageUrl) && (
-                <p className="mt-1.5 text-right text-[11px] text-muted-foreground">
-                  Илюстрация: изкуствен интелект
-                </p>
-              )}
             </div>
           )}
 
           {article.isCard && (
-            <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Откъс от {article.sourceName}
               {article.sourceAuthor && article.sourceAuthor.includes(" ") ? ` · ${article.sourceAuthor}` : ""}
             </p>
           )}
 
-          <div className={`${article.isCard ? "mt-2" : "mt-6"} space-y-4 text-base leading-7 text-foreground`}>
-            {firstHalf.map((paragraph, i) => (
-              <p key={i}>{paragraph}</p>
-            ))}
+          <div className={article.isCard ? "mt-2" : "mt-6"}>
+            <ArticleBody blocks={firstHalf} />
           </div>
 
           {article.isCard && (
@@ -182,17 +161,13 @@ export default async function ArticlePage({
                   <NewsletterForm />
                 </div>
               </div>
-              <div className="space-y-4 text-base leading-7 text-foreground">
-                {secondHalf.map((paragraph, i) => (
-                  <p key={i}>{paragraph}</p>
-                ))}
-              </div>
+              <ArticleBody blocks={secondHalf} />
             </>
           )}
 
           {article.photos.length > 0 && (
             <div className="mt-8">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 Галерия
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -205,7 +180,7 @@ export default async function ArticlePage({
                       className="aspect-[4/3] w-full rounded-md object-cover"
                     />
                     {photo.caption && (
-                      <figcaption className="mt-1 text-xs text-muted-foreground">
+                      <figcaption className="mt-1 text-sm text-muted-foreground">
                         {photo.caption}
                       </figcaption>
                     )}
@@ -215,8 +190,10 @@ export default async function ArticlePage({
             </div>
           )}
 
+          <ShareButtons url={articleUrl} title={article.title} />
+
           {!article.isOriginal && !article.isCard && (
-            <div className="mt-8 rounded-md border border-border bg-muted p-4 text-sm text-muted-foreground">
+            <div className="mt-8 rounded-md border border-border bg-muted p-4 text-base text-muted-foreground">
               Източник: {article.sourceName} —{" "}
               <a
                 href={article.originalUrl}

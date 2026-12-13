@@ -12,7 +12,6 @@ import {
   generateImageWithAI,
   ImageGenQuotaError,
 } from "@/lib/images/store";
-import { applyCategoryStockPhotoFallback } from "@/lib/actions/stock-photo-fallback";
 
 async function requireAdmin() {
   const session = await auth();
@@ -45,7 +44,7 @@ export async function createArticle(formData: FormData) {
 
   const slug = await generateUniqueSlug(title);
 
-  const article = await prisma.article.create({
+  await prisma.article.create({
     data: {
       slug,
       title,
@@ -59,10 +58,6 @@ export async function createArticle(formData: FormData) {
       publishedAt: status === "published" ? new Date() : null,
     },
   });
-
-  if (status === "published") {
-    await applyCategoryStockPhotoFallback(article.id);
-  }
 
   revalidatePath("/admin/articles");
   revalidatePath("/admin", "layout");
@@ -102,10 +97,6 @@ export async function updateArticle(id: string, formData: FormData) {
     },
   });
 
-  if (status === "published") {
-    await applyCategoryStockPhotoFallback(id);
-  }
-
   revalidatePath("/admin/articles");
   revalidatePath("/admin", "layout");
   revalidatePath("/");
@@ -123,7 +114,8 @@ export async function publishArticle(id: string) {
     data: { status: "published", publishedAt: existing?.publishedAt ?? new Date() },
   });
 
-  await applyCategoryStockPhotoFallback(id);
+  // No automatic stock or Unsplash picture on publish (decision of
+  // 14.12.2026): an article gets a picture only when someone adds a real one.
 
   revalidatePath("/admin/articles");
   revalidatePath(`/admin/articles/${id}`);

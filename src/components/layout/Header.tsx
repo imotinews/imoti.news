@@ -15,7 +15,14 @@ const CATEGORY_NAV_ORDER = [
 ];
 
 export default async function Header() {
-  const categories = (await prisma.category.findMany({ orderBy: { name: "asc" } })).sort(
+  // Only sections that already have published news; an empty one (e.g.
+  // Галерии, Събития) appears by itself once its first story is out.
+  const categories = (
+    await prisma.category.findMany({
+      where: { articles: { some: { status: "published" } } },
+      orderBy: { name: "asc" },
+    })
+  ).sort(
     (a, b) => {
       const ai = CATEGORY_NAV_ORDER.indexOf(a.slug);
       const bi = CATEGORY_NAV_ORDER.indexOf(b.slug);
@@ -32,10 +39,7 @@ export default async function Header() {
         <Container>
           <div className="flex items-center justify-between gap-6 py-5">
             <Link href="/" className="block">
-              <span className="text-xl font-bold tracking-tight text-foreground">IMOTI.NEWS</span>
-              <div className="mt-1 text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
-                Real Estate · Architecture · Hospitality · Design · Cities
-              </div>
+              <span className="text-2xl font-bold tracking-tight text-foreground">IMOTI.NEWS</span>
             </Link>
 
             <div className="flex items-center gap-5">
@@ -59,14 +63,14 @@ export default async function Header() {
 
               <Link
                 href="/#newsletter"
-                className="hidden text-sm font-medium text-foreground/80 transition-colors hover:text-primary sm:block"
+                className="hidden text-base font-medium text-foreground/80 transition-colors hover:text-primary sm:block"
               >
-                Newsletter
+                Бюлетин
               </Link>
 
               <Link
                 href="/za-nas"
-                className="hidden text-sm font-medium text-foreground/80 transition-colors hover:text-primary sm:block"
+                className="hidden text-base font-medium text-foreground/80 transition-colors hover:text-primary sm:block"
               >
                 За нас
               </Link>
@@ -79,12 +83,12 @@ export default async function Header() {
 
       <div className="sticky top-0 z-40 hidden border-b border-border bg-background md:block">
         <Container>
-          <nav className="no-scrollbar flex items-center gap-x-4 overflow-x-auto py-3">
+          <nav className="no-scrollbar flex items-center gap-x-6 overflow-x-auto py-3">
             {categories.map((category) => (
               <Link
                 key={category.slug}
                 href={`/kategoriya/${category.slug}`}
-                className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase text-foreground/80 transition-colors hover:text-primary"
+                className="shrink-0 whitespace-nowrap text-[15px] font-semibold text-foreground transition-colors hover:text-primary"
               >
                 {category.name}
               </Link>

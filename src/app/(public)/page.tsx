@@ -65,7 +65,7 @@ export default async function Home() {
 
       {worldCards.length > 0 && (
         <ArticleGrid
-          title="From around the world"
+          title="По света"
           viewAllHref="/kategoriya/mezhdunarodni-pazari"
           articles={worldCards}
           showPagination

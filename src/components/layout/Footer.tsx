@@ -66,7 +66,10 @@ const SOCIAL_ICONS: Record<string, { label: string; icon: React.ReactNode }> = {
 
 export default async function Footer() {
   const [categories, social] = await Promise.all([
-    prisma.category.findMany({ orderBy: { name: "asc" } }),
+    prisma.category.findMany({
+      where: { articles: { some: { status: "published" } } },
+      orderBy: { name: "asc" },
+    }),
     getSocialLinks(),
   ]);
 

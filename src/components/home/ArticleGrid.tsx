@@ -43,7 +43,7 @@ export default function ArticleGrid({
           </Link>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {visible.map((article) => (
             <ArticleCard key={article.slug} article={article} href={article.href} />
           ))}
@@ -51,7 +51,7 @@ export default function ArticleGrid({
 
         {showPagination && pageCount > 1 && (
           <div className="mt-6 flex items-center justify-end gap-2">
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {currentPage + 1} / {pageCount}
             </span>
             <button
@@ -59,7 +59,7 @@ export default function ArticleGrid({
               aria-label="Предишни"
               disabled={currentPage === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-foreground/60 hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-border disabled:hover:text-foreground/60"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground/60 hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-border disabled:hover:text-foreground/60"
             >
               ‹
             </button>
@@ -68,7 +68,7 @@ export default function ArticleGrid({
               aria-label="Следващи"
               disabled={currentPage >= pageCount - 1}
               onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-foreground/60 hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-border disabled:hover:text-foreground/60"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground/60 hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-border disabled:hover:text-foreground/60"
             >
               ›
             </button>

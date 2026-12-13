@@ -37,7 +37,7 @@ export default async function MarketWatch() {
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="m3 17 6-6 4 4 8-8M15 7h6v6" />
               </svg>
-              Market Watch
+              Пазарът в числа
             </div>
 
             {stats.length > 0 && (
@@ -58,7 +58,7 @@ export default async function MarketWatch() {
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={marketWatch.imageUrl}
-                alt="Market Watch"
+                alt="Пазарът в числа"
                 className="hidden h-full w-32 shrink-0 rounded-md object-cover sm:block"
               />
             )}
