@@ -3,6 +3,7 @@
 # local working files, never published with the code
 /drafts/
 /legal/
+/secrets/
 
 # dependencies
 /node_modules

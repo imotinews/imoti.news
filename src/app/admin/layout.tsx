@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { auth, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { todaysDraftsWhere } from "@/lib/admin/article-list";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -14,7 +15,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     return <div className="min-h-screen bg-muted">{children}</div>;
   }
 
-  const draftCount = await prisma.article.count({ where: { status: "draft" } });
+  // The badge counts only today's new drafts, so it lights up when there is something to review.
+  const draftCount = await prisma.article.count({ where: todaysDraftsWhere() });
 
   return (
     <div className="min-h-screen bg-muted">
@@ -29,7 +31,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 Табло
               </Link>
               <Link
-                href="/admin/articles?status=draft"
+                href="/admin/articles"
                 className="flex items-center gap-1.5 text-foreground/80 hover:text-primary"
               >
                 Новини

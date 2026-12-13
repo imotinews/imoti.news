@@ -1,72 +1,169 @@
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { deleteArticle, publishArticle, unpublishArticle } from "@/lib/actions/articles";
 import ArticleFilters from "@/components/admin/ArticleFilters";
+import {
+  articleListHref,
+  sofiaDayStart,
+  STATUS_TABS,
+  todaysDraftsWhere,
+  type ArticleFilterValues,
+} from "@/lib/admin/article-list";
 
 // Sentinel for "articles with no category at all" in the ?category= filter.
 const NO_CATEGORY = "none";
+// The list is cut here so it stays fast; the count above it says so.
+const MAX_ROWS = 300;
+const CLAUDE_WRITER = '"writer":"claude"';
 
-function listHref(params: { status?: string; category?: string; source?: string }) {
-  const qs = new URLSearchParams();
-  if (params.status) qs.set("status", params.status);
-  if (params.category) qs.set("category", params.category);
-  if (params.source) qs.set("source", params.source);
-  const str = qs.toString();
-  return str ? `/admin/articles?${str}` : "/admin/articles";
+type Status = "draft" | "published";
+
+
+function periodWhere(period: string): Prisma.ArticleWhereInput {
+  const range = (from: Date, to?: Date) => ({ gte: from, ...(to ? { lt: to } : {}) });
+  let created: { gte: Date; lt?: Date } | null = null;
+  if (period === "today") created = range(sofiaDayStart(0));
+  else if (period === "yesterday") created = range(sofiaDayStart(1), sofiaDayStart(0));
+  else if (period === "7d") created = range(sofiaDayStart(6));
+  else if (period === "30d") created = range(sofiaDayStart(29));
+  if (!created) return {};
+  return { OR: [{ createdAt: created }, { publishedAt: created }, { status: "draft", updatedAt: created }] };
+}
+
+function dateLabel(date: Date) {
+  return date.toLocaleString("bg-BG", {
+    timeZone: "Europe/Sofia",
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function RowActions({ id, status }: { id: string; status: Status }) {
+  return (
+    <div className="flex items-center justify-end gap-3">
+      {status === "published" ? (
+        <form
+          action={async () => {
+            "use server";
+            await unpublishArticle(id);
+          }}
+        >
+          <button type="submit" className="text-muted-foreground hover:underline">
+            Върни в чернова
+          </button>
+        </form>
+      ) : (
+        <form
+          action={async () => {
+            "use server";
+            await publishArticle(id);
+          }}
+        >
+          <button
+            type="submit"
+            className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90"
+          >
+            Публикувай
+          </button>
+        </form>
+      )}
+      <Link href={`/admin/articles/${id}/edit`} className="text-primary hover:underline">
+        Редактирай
+      </Link>
+      <form
+        action={async () => {
+          "use server";
+          await deleteArticle(id);
+        }}
+      >
+        <button type="submit" className="text-red-600 hover:underline">
+          Изтрий
+        </button>
+      </form>
+    </div>
+  );
 }
 
 export default async function AdminArticlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; category?: string; source?: string }>;
+  searchParams: Promise<ArticleFilterValues>;
 }) {
-  const { status, category, source } = await searchParams;
-  const validStatus = status === "draft" || status === "published" ? status : undefined;
+  const raw = await searchParams;
+  // The main list shows the published news unless another tab is picked.
+  const tab = raw.status === "draft" || raw.status === "all" ? raw.status : "published";
+  const status: Status | undefined = tab === "all" ? undefined : tab;
+  const period = ["today", "yesterday", "7d", "30d"].includes(raw.period ?? "") ? raw.period! : "all";
+  const values: ArticleFilterValues = {
+    ...raw,
+    status: tab === "published" ? undefined : tab,
+    period: period === "all" ? undefined : period,
+  };
 
-  const [articles, categories, categoryCounts, sourceCounts] = await Promise.all([
-    prisma.article.findMany({
-      where: {
-        ...(validStatus ? { status: validStatus } : {}),
-        ...(category === NO_CATEGORY
-          ? { categoryId: null }
-          : category
-            ? { category: { slug: category } }
-            : {}),
-        ...(source ? { sourceName: source } : {}),
-      },
-      include: { category: true },
-      orderBy: { createdAt: "desc" },
-    }),
+  const base = periodWhere(period);
+  const filters: Prisma.ArticleWhereInput[] = [base];
+  if (raw.category === NO_CATEGORY) filters.push({ categoryId: null });
+  else if (raw.category) filters.push({ category: { slug: raw.category } });
+  if (raw.source) filters.push({ sourceName: raw.source });
+  if (raw.q) filters.push({ title: { contains: raw.q, mode: "insensitive" } });
+  if (raw.image === "yes") filters.push({ imageUrl: { not: null } });
+  if (raw.image === "no") filters.push({ imageUrl: null });
+  if (raw.writer === "new") filters.push({ evidence: { contains: CLAUDE_WRITER } });
+  if (raw.writer === "old") {
+    filters.push({ OR: [{ evidence: null }, { NOT: { evidence: { contains: CLAUDE_WRITER } } }] });
+  }
+  const statusWhere: Prisma.ArticleWhereInput[] = status ? [{ status }] : [];
+  const where: Prisma.ArticleWhereInput = { AND: [...filters, ...statusWhere] };
+
+  const orderBy: Prisma.ArticleOrderByWithRelationInput[] =
+    raw.sort === "newest"
+      ? [{ createdAt: "desc" }]
+      : raw.sort === "oldest"
+        ? [{ createdAt: "asc" }]
+        : raw.sort === "published" || tab === "published"
+          ? [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }]
+          : [{ status: "asc" }, { updatedAt: "desc" }]; // drafts first (enum order), newest first
+
+  const [todays, articles, total, statusCounts, categories, categoryCounts, sourceCounts] = await Promise.all([
+    prisma.article.findMany({ where: todaysDraftsWhere(), include: { category: true }, orderBy: { updatedAt: "desc" } }),
+    prisma.article.findMany({ where, include: { category: true }, orderBy, take: MAX_ROWS }),
+    prisma.article.count({ where }),
+    prisma.article.groupBy({ by: ["status"], where: { AND: filters }, _count: { _all: true } }),
     prisma.category.findMany({ orderBy: { name: "asc" } }),
-    // Counts follow the status tab only (not the other filters), so each
-    // dropdown entry shows how many articles picking it would give.
-    prisma.article.groupBy({
-      by: ["categoryId"],
-      where: validStatus ? { status: validStatus } : undefined,
-      _count: { _all: true },
-    }),
+    // Counts follow the period and the tab only (not the other filters), so
+    // each dropdown entry shows how many articles picking it would give.
+    prisma.article.groupBy({ by: ["categoryId"], where: { AND: [base, ...statusWhere] }, _count: { _all: true } }),
     prisma.article.groupBy({
       by: ["sourceName"],
-      where: validStatus ? { status: validStatus } : undefined,
+      where: { AND: [base, ...statusWhere] },
       _count: { _all: true },
       orderBy: { sourceName: "asc" },
     }),
   ]);
 
+  const countByStatus = new Map(statusCounts.map((s) => [s.status, s._count._all]));
+  const tabCount = (value: string) =>
+    value === "all"
+      ? (countByStatus.get("draft") ?? 0) + (countByStatus.get("published") ?? 0)
+      : (countByStatus.get(value as Status) ?? 0);
+
   const countByCategoryId = new Map(categoryCounts.map((c) => [c.categoryId, c._count._all]));
   const categoryOptions = [
-    ...categories.map((c) => ({
-      value: c.slug,
-      label: `${c.name} (${countByCategoryId.get(c.id) ?? 0})`,
-    })),
+    ...categories.map((c) => ({ value: c.slug, label: `${c.name} (${countByCategoryId.get(c.id) ?? 0})` })),
     { value: NO_CATEGORY, label: `Без категория (${countByCategoryId.get(null) ?? 0})` },
   ];
-  const sourceOptions = sourceCounts.map((s) => ({
-    value: s.sourceName,
-    label: `${s.sourceName} (${s._count._all})`,
-  }));
+  const sourceOptions = sourceCounts.map((s) => ({ value: s.sourceName, label: `${s.sourceName} (${s._count._all})` }));
+  // Keep a picked source in the list even when the period has none of it.
+  if (raw.source && !sourceOptions.some((o) => o.value === raw.source)) {
+    sourceOptions.unshift({ value: raw.source, label: `${raw.source} (0)` });
+  }
 
-  const tabClass = (active: boolean) => (active ? "font-semibold text-primary" : "text-muted-foreground");
+  const tabClass = (active: boolean) =>
+    active ? "font-semibold text-primary" : "text-muted-foreground hover:text-primary";
 
   return (
     <div>
@@ -80,30 +177,64 @@ export default async function AdminArticlesPage({
         </Link>
       </div>
 
-      <div className="mt-4 flex gap-2 text-sm">
-        <Link href={listHref({ category, source })} className={tabClass(!validStatus)}>
-          Всички
-        </Link>
-        <Link href={listHref({ status: "draft", category, source })} className={tabClass(validStatus === "draft")}>
-          Чернови
-        </Link>
-        <Link
-          href={listHref({ status: "published", category, source })}
-          className={tabClass(validStatus === "published")}
-        >
-          Публикувани
-        </Link>
+      {/* Today's new drafts: the "notification" to review first. */}
+      {todays.length > 0 ? (
+        <section className="mt-5 rounded-lg border-2 border-accent bg-accent/5">
+          <h2 className="flex items-center gap-2 border-b border-accent/30 px-4 py-3 text-base font-semibold text-foreground">
+            <span className="rounded-full bg-accent px-2 py-0.5 text-sm font-bold leading-none text-white">
+              {todays.length}
+            </span>
+            Нови за преглед днес
+          </h2>
+          <ul>
+            {todays.map((article) => (
+              <li
+                key={article.id}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-accent/20 px-4 py-3 last:border-0"
+              >
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/admin/articles/${article.id}`}
+                    className="font-medium text-foreground hover:text-primary hover:underline"
+                  >
+                    {article.title}
+                  </Link>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    {article.sourceName} · {article.category?.name ?? "без категория"} · {dateLabel(article.updatedAt)}
+                    {!article.imageUrl && <span className="text-amber-700"> · без снимка</span>}
+                  </div>
+                </div>
+                <RowActions id={article.id} status={article.status} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <p className="mt-5 rounded-lg border border-border bg-background px-4 py-3 text-sm text-muted-foreground">
+          Днес още няма нови чернови за преглед.
+        </p>
+      )}
+
+      <h2 className="mt-8 text-lg font-semibold text-foreground">Всички новини</h2>
+
+      <div className="mt-3 flex gap-4 text-sm">
+        {STATUS_TABS.map((t) => (
+          <Link
+            key={t.value}
+            href={articleListHref({ ...values, status: t.value === "published" ? undefined : t.value })}
+            className={tabClass(tab === t.value)}
+          >
+            {t.label} ({tabCount(t.value)})
+          </Link>
+        ))}
       </div>
 
-      <ArticleFilters
-        status={validStatus}
-        category={category}
-        source={source}
-        categoryOptions={categoryOptions}
-        sourceOptions={sourceOptions}
-      />
+      <ArticleFilters values={values} categoryOptions={categoryOptions} sourceOptions={sourceOptions} />
 
-      <p className="mt-3 text-xs text-muted-foreground">Показани: {articles.length}</p>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Показани: {articles.length}
+        {total > articles.length && ` от ${total} (стесни филтрите или потърси, за да видиш останалите)`}
+      </p>
 
       <div className="mt-2 overflow-x-auto rounded-lg border border-border bg-background">
         <table className="w-full text-left text-sm">
@@ -113,7 +244,7 @@ export default async function AdminArticlesPage({
               <th className="px-4 py-3 font-medium">Източник</th>
               <th className="px-4 py-3 font-medium">Категория</th>
               <th className="px-4 py-3 font-medium">Статус</th>
-              <th className="px-4 py-3 font-medium">Създадена</th>
+              <th className="px-4 py-3 font-medium">Дата</th>
               <th className="px-4 py-3 font-medium"></th>
             </tr>
           </thead>
@@ -121,7 +252,7 @@ export default async function AdminArticlesPage({
             {articles.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
-                  Няма новини.
+                  Няма новини по тези филтри.
                 </td>
               </tr>
             )}
@@ -132,20 +263,15 @@ export default async function AdminArticlesPage({
                     {article.title}
                   </Link>
                   {article.excerpt && (
-                    <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                      {article.excerpt}
-                    </div>
+                    <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{article.excerpt}</div>
                   )}
+                  {!article.imageUrl && <div className="mt-0.5 text-xs text-amber-700">без снимка</div>}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">
                   {article.sourceName}
-                  {article.aiGenerated && (
-                    <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs">AI</span>
-                  )}
+                  {article.aiGenerated && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs">AI</span>}
                 </td>
-                <td className="px-4 py-3 text-muted-foreground">
-                  {article.category?.name ?? "—"}
-                </td>
+                <td className="px-4 py-3 text-muted-foreground">{article.category?.name ?? "—"}</td>
                 <td className="px-4 py-3">
                   <span
                     className={
@@ -158,58 +284,14 @@ export default async function AdminArticlesPage({
                   </span>
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
-                  {article.createdAt.toLocaleString("bg-BG", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {article.status === "published" && article.publishedAt ? (
+                    <div>Публикувана {dateLabel(article.publishedAt)}</div>
+                  ) : (
+                    <div>Създадена {dateLabel(article.createdAt)}</div>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <div className="flex items-center justify-end gap-3">
-                    {article.status === "published" ? (
-                      <form
-                        action={async () => {
-                          "use server";
-                          await unpublishArticle(article.id);
-                        }}
-                      >
-                        <button type="submit" className="text-muted-foreground hover:underline">
-                          Върни в чернова
-                        </button>
-                      </form>
-                    ) : (
-                      <form
-                        action={async () => {
-                          "use server";
-                          await publishArticle(article.id);
-                        }}
-                      >
-                        <button
-                          type="submit"
-                          className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90"
-                        >
-                          Публикувай
-                        </button>
-                      </form>
-                    )}
-                    <Link
-                      href={`/admin/articles/${article.id}/edit`}
-                      className="text-primary hover:underline"
-                    >
-                      Редактирай
-                    </Link>
-                    <form
-                      action={async () => {
-                        "use server";
-                        await deleteArticle(article.id);
-                      }}
-                    >
-                      <button type="submit" className="text-red-600 hover:underline">
-                        Изтрий
-                      </button>
-                    </form>
-                  </div>
+                  <RowActions id={article.id} status={article.status} />
                 </td>
               </tr>
             ))}
