@@ -29,12 +29,14 @@ function MoreHeadlines({ articles, center = false }: { articles: ArticleCardData
 export default function HeroSection({
   lead,
   leadMore = [],
+  leadExtra,
   pictured,
   picturedMore = [],
   latest,
 }: {
   lead: ArticleCardData;
   leadMore?: ArticleCardData[];
+  leadExtra?: React.ReactNode;
   pictured: ArticleCardData | null;
   picturedMore?: ArticleCardData[];
   latest: ArticleCardData[];
@@ -65,6 +67,7 @@ export default function HeroSection({
             )}
             {leadDate && <p className="mt-3 text-sm text-muted-foreground">{leadDate}</p>}
             <MoreHeadlines articles={leadMore} />
+            {leadExtra && <div className="mt-6">{leadExtra}</div>}
           </div>
 
           {pictured && (

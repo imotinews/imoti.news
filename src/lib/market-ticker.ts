@@ -1,0 +1,125 @@
+import { cache } from "react";
+import { prisma } from "@/lib/prisma";
+import { MARKET_DATA, isMarketDataFresh } from "@/lib/market-data";
+import { ALO_CITY_WIDE } from "@/lib/price-stats/constants";
+
+// Figures for the moving price strip and the "Пловдив тази седмица" box.
+// Every number is exactly what the named site publishes; the only thing we
+// work out ourselves is the change against the same site's own figure a week
+// earlier (same district, same type).
+
+export type TickerItem = {
+  label: string;
+  value: string;
+  change: number | null; // percent
+  changeLabel?: string;
+  source: string;
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+const MAX_AGE_DAYS = 21;
+
+// Well-known Plovdiv districts, in the order they run along the strip.
+const IMOT_BG_DISTRICTS = [
+  "Център",
+  "Капана",
+  "Каменица 1",
+  "Кършияка",
+  "Тракия",
+  "Смирненски",
+  "Южен",
+  "Остромила",
+  "Гагарин",
+  "Мараша",
+];
+
+function perSqm(value: number) {
+  const rounded = Math.round(value);
+  return `${rounded < 10000 ? rounded : rounded.toLocaleString("bg-BG")} €/м²`;
+}
+
+function pctChange(now: number, before: number | null | undefined) {
+  if (!before) return null;
+  return Math.round(((now - before) / before) * 1000) / 10;
+}
+
+type Row = { district: string; propertyType: string; pricePerSqm: number | null; asOfDate: Date };
+
+// Latest week and the closest week 6-10 days before it, for one source.
+async function latestTwoWeeks(source: string, where: { district?: { in: string[] } | string; propertyType?: { in: string[] } | string }) {
+  const latest = await prisma.marketPriceStat.aggregate({ where: { source }, _max: { asOfDate: true } });
+  const last = latest._max.asOfDate;
+  if (!last || Date.now() - last.getTime() > MAX_AGE_DAYS * DAY) return null;
+
+  const rows: Row[] = await prisma.marketPriceStat.findMany({
+    where: {
+      source,
+      ...where,
+      asOfDate: { gte: new Date(last.getTime() - 10 * DAY), lte: last },
+    },
+    select: { district: true, propertyType: true, pricePerSqm: true, asOfDate: true },
+  });
+  const current = rows.filter((r) => r.asOfDate.getTime() === last.getTime());
+  const earlier = rows.filter((r) => last.getTime() - r.asOfDate.getTime() >= 6 * DAY);
+  const before = (r: Row) =>
+    earlier
+      .filter((e) => e.district === r.district && e.propertyType === r.propertyType)
+      .sort((a, b) => b.asOfDate.getTime() - a.asOfDate.getTime())[0]?.pricePerSqm;
+  return { last, current, before };
+}
+
+export const getPlovdivCityWide = cache(async () => {
+  const data = await latestTwoWeeks("alo_bg", {
+    district: ALO_CITY_WIDE,
+    propertyType: { in: ["Всички апартаменти", "Двустаен апартамент", "Тристаен апартамент"] },
+  });
+  if (!data) return null;
+  const pick = (type: string) => {
+    const row = data.current.find((r) => r.propertyType === type);
+    if (!row?.pricePerSqm) return null;
+    return { value: row.pricePerSqm, change: pctChange(row.pricePerSqm, data.before(row)) };
+  };
+  const all = pick("Всички апартаменти");
+  if (!all) return null;
+  return {
+    asOf: data.last,
+    all,
+    twoRoom: pick("Двустаен апартамент"),
+    threeRoom: pick("Тристаен апартамент"),
+  };
+});
+
+export const getImotBgDistricts = cache(async () => {
+  const data = await latestTwoWeeks("imot_bg", { district: { in: IMOT_BG_DISTRICTS }, propertyType: "Общо" });
+  if (!data) return [];
+  return IMOT_BG_DISTRICTS.flatMap((district) => {
+    const row = data.current.find((r) => r.district === district);
+    if (!row?.pricePerSqm) return [];
+    return [{ district, value: row.pricePerSqm, change: pctChange(row.pricePerSqm, data.before(row)) }];
+  });
+});
+
+export const getTickerItems = cache(async (): Promise<TickerItem[]> => {
+  const [city, districts] = await Promise.all([getPlovdivCityWide(), getImotBgDistricts()]);
+  const items: TickerItem[] = [];
+
+  if (city) {
+    items.push({ label: "Пловдив, всички апартаменти", value: perSqm(city.all.value), change: city.all.change, changeLabel: "за седмица", source: "alo.bg" });
+    if (city.twoRoom) items.push({ label: "Пловдив, двустайни", value: perSqm(city.twoRoom.value), change: city.twoRoom.change, changeLabel: "за седмица", source: "alo.bg" });
+    if (city.threeRoom) items.push({ label: "Пловдив, тристайни", value: perSqm(city.threeRoom.value), change: city.threeRoom.change, changeLabel: "за седмица", source: "alo.bg" });
+  }
+
+  if (isMarketDataFresh()) {
+    for (const c of MARKET_DATA.changes) {
+      items.push({ label: `${c.city}, 2- и 3-стайни`, value: "", change: c.change, changeLabel: "за година", source: MARKET_DATA.source });
+    }
+  }
+
+  for (const d of districts) {
+    items.push({ label: `Пловдив, ${d.district}`, value: perSqm(d.value), change: d.change, changeLabel: "за седмица", source: "imot.bg" });
+  }
+
+  return items;
+});
+
+export { perSqm };

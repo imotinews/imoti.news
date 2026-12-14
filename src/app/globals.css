@@ -59,3 +59,31 @@ body {
   background: repeating-linear-gradient(90deg, var(--foreground) 0 1px, transparent 1px 3px);
   opacity: 0.7;
 }
+
+/* Moving price strip (MarketTicker). Two copies of the same run side by
+   side; moving by exactly one copy's width makes the loop seamless. */
+.ticker {
+  overflow: hidden;
+}
+.ticker__track {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: ticker-move 90s linear infinite;
+}
+.ticker:hover .ticker__track,
+.ticker:focus-within .ticker__track {
+  animation-play-state: paused;
+}
+.ticker__run {
+  display: flex;
+}
+@keyframes ticker-move {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker { overflow-x: auto; }
+  .ticker__track { animation: none; }
+  .ticker__run[aria-hidden="true"] { display: none; }
+}

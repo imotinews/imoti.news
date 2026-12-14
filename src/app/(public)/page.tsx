@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Container from "@/components/layout/Container";
 import HeroSection from "@/components/home/HeroSection";
+import PlovdivThisWeek from "@/components/home/PlovdivThisWeek";
 import ArticleGrid from "@/components/home/ArticleGrid";
 import OriginalsSection from "@/components/home/OriginalsSection";
 import NewsletterBlock from "@/components/home/NewsletterBlock";
@@ -52,9 +53,9 @@ export default async function Home() {
   const lead = heroArticle ?? latest[0];
   used.add(lead.slug);
   const [pictured] = take(latest, 1, (row) => Boolean(row.imageUrl));
+
   const latestList = take(latest, 6);
-  const leadMore = take(latest, 3);
-  const picturedMore = pictured ? take(latest, 2) : [];
+  const picturedMore = pictured ? take(latest, 3) : [];
   const newsRow = take(latest, 4, (row) => Boolean(row.imageUrl));
   const investmentCards = take(investmentArticles, 4);
   const worldCards = take(worldArticles, 4);
@@ -70,7 +71,7 @@ export default async function Home() {
     <>
       <HeroSection
         lead={toCard(lead)}
-        leadMore={leadMore.map(toCard)}
+        leadExtra={<PlovdivThisWeek />}
         pictured={pictured ? toCard(pictured) : null}
         picturedMore={picturedMore.map(toCard)}
         latest={latestList.map(toCard)}

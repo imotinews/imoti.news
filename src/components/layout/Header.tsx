@@ -2,7 +2,7 @@ import Link from "next/link";
 import Container from "./Container";
 import MobileMenu from "./MobileMenu";
 import { prisma } from "@/lib/prisma";
-import { MARKET_DATA, formatChange, formatEuro, isMarketDataFresh } from "@/lib/market-data";
+import MarketTicker from "./MarketTicker";
 
 const CATEGORY_NAV_ORDER = [
   "pazar-na-imoti",
@@ -14,38 +14,6 @@ const CATEGORY_NAV_ORDER = [
   "saveti-dizain",
   "galerii",
 ];
-
-function MarketStrip() {
-  return (
-    <div className="bg-ink-bar text-sm text-white">
-      <Container>
-        <div className="no-scrollbar flex items-center gap-8 overflow-x-auto whitespace-nowrap py-2">
-          <span>
-            Средна цена, {MARKET_DATA.averageLabel} <b className="font-semibold">{formatEuro(MARKET_DATA.averagePerSqm)}/кв. м</b>
-          </span>
-          {MARKET_DATA.changes.map((item) => (
-            <span key={item.city}>
-              {item.city}
-              <span
-                className={`ml-1.5 inline-block rounded-[3px] px-1.5 text-[13px] font-bold ${
-                  item.change < 0 ? "bg-down" : "bg-up"
-                }`}
-              >
-                {formatChange(item.change)}
-              </span>
-            </span>
-          ))}
-          <span className="hidden text-white/60 xl:inline">
-            {MARKET_DATA.source}, {MARKET_DATA.asOfShort}
-          </span>
-          <Link href={`/statia/${MARKET_DATA.articleSlug}`} className="ml-auto shrink-0 pr-1 font-bold hover:underline">
-            Повече →
-          </Link>
-        </div>
-      </Container>
-    </div>
-  );
-}
 
 export function Masthead({ small = false }: { small?: boolean }) {
   return (
@@ -84,7 +52,7 @@ export default async function Header() {
 
   return (
     <header>
-      {isMarketDataFresh() && <MarketStrip />}
+      <MarketTicker />
       <Container>
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4 sm:grid-cols-[1fr_auto_1fr] sm:py-5">
           <div className="flex items-center gap-4 text-[15px] font-semibold">
@@ -106,9 +74,6 @@ export default async function Header() {
           </Link>
 
           <div className="flex items-center justify-end gap-5 text-[15px] font-semibold">
-            <Link href="/za-nas" className="hidden whitespace-nowrap hover:text-primary lg:block">
-              За нас
-            </Link>
             <Link
               href="/#newsletter"
               className="rounded-[3px] bg-foreground px-3 py-2 text-sm font-bold text-background hover:opacity-90 sm:px-4 sm:py-2.5"

@@ -1,6 +1,9 @@
 import { JSDOM } from "jsdom";
 import { parseBgNumber } from "../parse-helpers";
 import type { RawPriceRow } from "../types";
+import { ALO_CITY_WIDE } from "../constants";
+
+export { ALO_CITY_WIDE };
 
 const USER_AGENT = "imoti.news scraper (+https://imoti.news)";
 // region_id=16 / location_ids=3333 is Plovdiv on alo.bg's own site.
@@ -46,5 +49,37 @@ export async function scrapeAloBg(): Promise<RawPriceRow[]> {
     }
   }
 
+  rows.push(...readCityWide(dom.window.document));
+
+  return rows;
+}
+
+// The whole-city figures alo.bg prints above the table ("Средна цена на кв.м
+// 1518 €/м², всички апартаменти, към 14.12.2026"), stored under ALO_CITY_WIDE
+// so they sit next to the per-district rows.
+
+const CITY_WIDE_TYPES: Record<string, string> = {
+  "всички апартаменти": "Всички апартаменти",
+  "Едностаен": "Едностаен апартамент",
+  "Двустаен": "Двустаен апартамент",
+  "Тристаен": "Тристаен апартамент",
+  "Многостаен": "Многостаен апартамент",
+  "Ателие/Студио": "Ателие/Студио",
+};
+
+function readCityWide(document: Document): RawPriceRow[] {
+  const rows: RawPriceRow[] = [];
+  const seen = new Set<string>();
+  for (const block of Array.from(document.querySelectorAll(".sc2-num"))) {
+    const label = block.querySelector(".sc2-num__label")?.textContent?.trim() ?? "";
+    if (!label.startsWith("Средна цена на кв")) continue;
+    const pricePerSqm = parseBgNumber(block.querySelector(".sc2-num__value .sc2-v, .sc2-num__value")?.textContent?.replace(/[^\d\s,.]/g, ""));
+    const note = block.querySelector(".sc2-num__note")?.textContent ?? "";
+    const typeKey = note.split(",")[0]?.trim() ?? "";
+    const propertyType = CITY_WIDE_TYPES[typeKey];
+    if (!propertyType || !pricePerSqm || seen.has(propertyType)) continue;
+    seen.add(propertyType);
+    rows.push({ district: ALO_CITY_WIDE, propertyType, price: null, pricePerSqm, listingCount: null });
+  }
   return rows;
 }

@@ -51,9 +51,6 @@ export default function MobileMenu({ categories }: { categories: Category[] }) {
             <Link href="/#newsletter" onClick={close} className="py-2 text-base hover:text-primary">
               Бюлетин
             </Link>
-            <Link href="/za-nas" onClick={close} className="py-2 text-base hover:text-primary">
-              За нас
-            </Link>
           </nav>
         </div>
       )}
