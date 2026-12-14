@@ -4,15 +4,39 @@ import ArticleImage from "@/components/articles/ArticleImage";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
 import { formatArticleDate } from "@/lib/article-helpers";
 
+// Short headlines under a main story, so the three columns end level
+// instead of leaving an empty patch under the shorter ones.
+function MoreHeadlines({ articles, center = false }: { articles: ArticleCardData[]; center?: boolean }) {
+  if (articles.length === 0) return null;
+  return (
+    <div className={`mt-6 divide-y divide-border border-t border-border ${center ? "lg:px-4" : ""}`}>
+      {articles.map((article) => (
+        <Link key={article.slug} href={`/statia/${article.slug}`} className="group block py-3">
+          <h3 className="font-serif text-lg font-semibold leading-snug group-hover:text-primary">{article.title}</h3>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            {article.category?.name}
+            {article.category && " · "}
+            {formatArticleDate(article.publishedAt)}
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 // Three newspaper columns: the lead as big text, a second story with its
 // picture in the middle, and the latest headlines on the right.
 export default function HeroSection({
   lead,
+  leadMore = [],
   pictured,
+  picturedMore = [],
   latest,
 }: {
   lead: ArticleCardData;
+  leadMore?: ArticleCardData[];
   pictured: ArticleCardData | null;
+  picturedMore?: ArticleCardData[];
   latest: ArticleCardData[];
 }) {
   const leadDate = formatArticleDate(lead.publishedAt);
@@ -40,6 +64,7 @@ export default function HeroSection({
               <p className="mt-3.5 line-clamp-5 text-lg leading-relaxed text-[#3d3833]">{lead.excerpt}</p>
             )}
             {leadDate && <p className="mt-3 text-sm text-muted-foreground">{leadDate}</p>}
+            <MoreHeadlines articles={leadMore} />
           </div>
 
           {pictured && (
@@ -60,6 +85,7 @@ export default function HeroSection({
                   )}
                 </div>
               </Link>
+              <MoreHeadlines articles={picturedMore} center />
             </div>
           )}
 

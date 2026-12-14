@@ -2,7 +2,7 @@ import Link from "next/link";
 import Container from "./Container";
 import MobileMenu from "./MobileMenu";
 import { prisma } from "@/lib/prisma";
-import { MARKET_DATA, formatChange, formatEuro } from "@/lib/market-data";
+import { MARKET_DATA, formatChange, formatEuro, isMarketDataFresh } from "@/lib/market-data";
 
 const CATEGORY_NAV_ORDER = [
   "pazar-na-imoti",
@@ -21,7 +21,7 @@ function MarketStrip() {
       <Container>
         <div className="no-scrollbar flex items-center gap-8 overflow-x-auto whitespace-nowrap py-2">
           <span>
-            {MARKET_DATA.averageLabel} <b className="font-semibold">{formatEuro(MARKET_DATA.averagePerSqm)}/кв. м</b>
+            Средна цена, {MARKET_DATA.averageLabel} <b className="font-semibold">{formatEuro(MARKET_DATA.averagePerSqm)}/кв. м</b>
           </span>
           {MARKET_DATA.changes.map((item) => (
             <span key={item.city}>
@@ -35,11 +35,11 @@ function MarketStrip() {
               </span>
             </span>
           ))}
-          <span className="text-white/60">
+          <span className="hidden text-white/60 xl:inline">
             {MARKET_DATA.source}, {MARKET_DATA.asOfShort}
           </span>
-          <Link href={`/statia/${MARKET_DATA.articleSlug}`} className="ml-auto font-bold hover:underline">
-            Повече за цените →
+          <Link href={`/statia/${MARKET_DATA.articleSlug}`} className="ml-auto shrink-0 pr-1 font-bold hover:underline">
+            Повече →
           </Link>
         </div>
       </Container>
@@ -84,7 +84,7 @@ export default async function Header() {
 
   return (
     <header>
-      <MarketStrip />
+      {isMarketDataFresh() && <MarketStrip />}
       <Container>
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4 sm:grid-cols-[1fr_auto_1fr] sm:py-5">
           <div className="flex items-center gap-4 text-[15px] font-semibold">

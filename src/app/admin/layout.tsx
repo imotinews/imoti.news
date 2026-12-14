@@ -68,6 +68,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <Link href="/admin/stock-photos" className="text-foreground/80 hover:text-primary">
                 Stock снимки
               </Link>
+              <Link href="/admin/snimki" className="text-foreground/80 hover:text-primary">
+                Снимки на сайта
+              </Link>
               <Link href="/admin/statistika" className="text-foreground/80 hover:text-primary">
                 Статистика
               </Link>

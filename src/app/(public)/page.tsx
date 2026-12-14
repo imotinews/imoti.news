@@ -8,7 +8,7 @@ import SectionRule from "@/components/home/SectionRule";
 import PriceChangeChart from "@/components/home/PriceChangeChart";
 import { getLatestPublished, getHeroArticle, getPublishedByCategorySlug } from "@/lib/queries";
 import { estimateReadMinutes, formatArticleDate } from "@/lib/article-helpers";
-import { MARKET_DATA, formatEuro } from "@/lib/market-data";
+import { MARKET_DATA, formatEuro, isMarketDataFresh } from "@/lib/market-data";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +52,9 @@ export default async function Home() {
   const lead = heroArticle ?? latest[0];
   used.add(lead.slug);
   const [pictured] = take(latest, 1, (row) => Boolean(row.imageUrl));
-  const latestList = take(latest, 5);
+  const latestList = take(latest, 6);
+  const leadMore = take(latest, 3);
+  const picturedMore = pictured ? take(latest, 2) : [];
   const newsRow = take(latest, 4, (row) => Boolean(row.imageUrl));
   const investmentCards = take(investmentArticles, 4);
   const worldCards = take(worldArticles, 4);
@@ -66,10 +68,17 @@ export default async function Home() {
 
   return (
     <>
-      <HeroSection lead={toCard(lead)} pictured={pictured ? toCard(pictured) : null} latest={latestList.map(toCard)} />
+      <HeroSection
+        lead={toCard(lead)}
+        leadMore={leadMore.map(toCard)}
+        pictured={pictured ? toCard(pictured) : null}
+        picturedMore={picturedMore.map(toCard)}
+        latest={latestList.map(toCard)}
+      />
 
       <ArticleGrid title="Новини" viewAllHref="/kategoriya/pazar-na-imoti" articles={newsRow.map(toCard)} showExcerpt />
 
+      {isMarketDataFresh() && (
       <section className="pb-10">
         <Container>
           <SectionRule title="Пазарът в числа" />
@@ -105,6 +114,7 @@ export default async function Home() {
           </div>
         </Container>
       </section>
+      )}
 
       <OriginalsSection />
 

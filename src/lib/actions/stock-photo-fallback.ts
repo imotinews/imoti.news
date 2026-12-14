@@ -1,11 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import { searchUnsplashPhoto, triggerUnsplashDownload, isUnsplashConfigured } from "@/lib/images/unsplash";
-import { deriveArticleImageKeywords } from "@/lib/images/article-keywords";
-
-// How many of a category's most recent Unsplash picks to avoid repeating --
-// there's no local pool to round-robin through like stock photos, so this
-// is the only thing keeping a fresh search from returning the same photo.
-const UNSPLASH_HISTORY_SIZE = 15;
 
 async function assignStockPhoto(articleId: string, categoryId: string): Promise<boolean> {
   const photo = await prisma.stockPhoto.findFirst({
@@ -24,51 +17,8 @@ async function assignStockPhoto(articleId: string, categoryId: string): Promise<
   return true;
 }
 
-async function assignUnsplashPhoto(
-  articleId: string,
-  categoryId: string,
-  categoryKeywords: string,
-  title: string,
-  excerpt: string | null
-): Promise<boolean> {
-  const recent = await prisma.unsplashUsage.findMany({
-    where: { categoryId },
-    orderBy: { usedAt: "desc" },
-    take: UNSPLASH_HISTORY_SIZE,
-    select: { unsplashId: true },
-  });
-  const excludeIds = recent.map((r) => r.unsplashId);
-
-  // Try the article's own subject first (a city, a building type, whatever
-  // it's actually about) -- only fall back to the category's generic
-  // keywords if that search comes up empty.
-  const articleKeywords = await deriveArticleImageKeywords(title, excerpt);
-  const photo =
-    (articleKeywords ? await searchUnsplashPhoto(articleKeywords, excludeIds) : null) ??
-    (await searchUnsplashPhoto(categoryKeywords, excludeIds));
-  if (!photo) return false;
-
-  await prisma.article.update({
-    where: { id: articleId },
-    data: {
-      imageUrl: photo.url,
-      imageAttributionName: photo.photographerName,
-      imageAttributionUrl: photo.photographerUrl,
-    },
-  });
-  await prisma.unsplashUsage.create({ data: { categoryId, unsplashId: photo.id } });
-
-  // Fire-and-forget -- required by Unsplash's guidelines, but must never
-  // block or fail the article update that already succeeded above.
-  triggerUnsplashDownload(photo.downloadLocation).catch(() => {});
-
-  return true;
-}
-
 // Called only at publish time (not on draft save) so there's still a
-// window to add a real photo first. Priority: her own uploaded stock
-// photos first (curated on purpose), Unsplash only fills the gap when
-// nothing local exists yet for that category.
+// window to add a real photo first.
 export async function applyCategoryStockPhotoFallback(articleId: string) {
   const article = await prisma.article.findUnique({
     where: { id: articleId },
@@ -78,7 +28,6 @@ export async function applyCategoryStockPhotoFallback(articleId: string) {
       imageUrl: true,
       categoryId: true,
       _count: { select: { photos: true } },
-      category: { select: { unsplashKeywords: true } },
     },
   });
 
@@ -86,18 +35,11 @@ export async function applyCategoryStockPhotoFallback(articleId: string) {
     return;
   }
 
-  const gotStockPhoto = await assignStockPhoto(articleId, article.categoryId);
-  if (gotStockPhoto) return;
-
-  if (isUnsplashConfigured() && article.category?.unsplashKeywords) {
-    await assignUnsplashPhoto(
-      articleId,
-      article.categoryId,
-      article.category.unsplashKeywords,
-      article.title,
-      article.excerpt
-    );
-  }
+  // Only pictures from the approved pool (stock photos uploaded or kept on
+  // purpose). The automatic Unsplash search was switched off on 15.12.2026:
+  // it picked whatever matched the words, and some of it was ugly. No good
+  // picture means the story goes out with its headline only.
+  await assignStockPhoto(articleId, article.categoryId);
 }
 
 // Bulk backfill for existing articles that never got a cover image (e.g.

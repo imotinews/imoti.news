@@ -59,3 +59,21 @@ export async function deleteStockPhoto(id: string) {
 
   revalidatePath("/admin/stock-photos");
 }
+
+// "Махни" on the site-pictures review page: the picture disappears from every
+// story that uses it and from the stock pool, so it is never picked again.
+// Stories keep their text and simply show no picture.
+export async function removeImageFromSite(imageUrl: string) {
+  await requireAdmin();
+  if (!imageUrl) return;
+  await prisma.$transaction([
+    prisma.article.updateMany({
+      where: { imageUrl },
+      data: { imageUrl: null, imageAttributionName: null, imageAttributionUrl: null },
+    }),
+    prisma.stockPhoto.deleteMany({ where: { imageUrl } }),
+  ]);
+  revalidatePath("/admin/snimki");
+  revalidatePath("/admin/stock-photos");
+  revalidatePath("/", "layout");
+}
