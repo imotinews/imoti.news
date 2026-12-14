@@ -46,16 +46,16 @@ export default async function CategoryPage({
 
   return (
     <Container>
-      <div className="py-8">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+      <div className="border-b-[3px] border-foreground pb-5 pt-8">
+        <h1 className="font-serif text-[34px] font-bold leading-tight text-foreground sm:text-[44px]">
           {category.name}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-1 text-base text-muted-foreground">
           {articles.length} {articles.length === 1 ? "новина" : "новини"}
         </p>
       </div>
 
-      <div className="border-t border-border py-8">
+      <div className="max-w-[900px] pb-10 pt-2">
         {articles.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Все още няма новини в тази категория.

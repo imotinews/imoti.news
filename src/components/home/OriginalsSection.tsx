@@ -1,8 +1,11 @@
 import Link from "next/link";
 import Container from "@/components/layout/Container";
+import SectionRule from "./SectionRule";
 import { prisma } from "@/lib/prisma";
 import { formatArticleDate } from "@/lib/article-helpers";
 
+// The owner's own analyses (marked "Original" in the admin). Hidden until
+// the first one is published, rather than showing a placeholder to readers.
 export default async function OriginalsSection() {
   const originals = await prisma.article.findMany({
     where: { status: "published", isOriginal: true },
@@ -10,41 +13,35 @@ export default async function OriginalsSection() {
     take: 3,
   });
 
-  // Editorial content marked "imoti.news Original" in the admin panel --
-  // hidden until at least one article is flagged, rather than showing
-  // placeholder text as if it were real.
   if (originals.length === 0) {
     return null;
   }
 
-  return (
-    <section className="border-t border-border py-10">
-      <Container>
-        <div className="flex items-center justify-between border-b border-border pb-4">
-          <h2 className="text-lg font-bold uppercase tracking-wide text-foreground">
-            Анализи
-          </h2>
-        </div>
+  const [main, ...rest] = originals;
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-3">
-          {originals.map((article) => (
-            <Link
-              key={article.id}
-              href={`/statia/${article.slug}`}
-              className="group relative block aspect-[4/3] overflow-hidden rounded-lg bg-foreground"
-            >
-              <span className="absolute left-4 top-4 z-10 rounded bg-primary px-2 py-1 text-xs font-bold uppercase tracking-wide text-white">
-                Анализ
-              </span>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent transition-opacity group-hover:opacity-90" />
-              <div className="absolute inset-x-0 bottom-0 p-5">
-                <h3 className="text-lg font-bold leading-snug text-white">{article.title}</h3>
-                <span className="mt-2 block text-sm text-white/80">
-                  {formatArticleDate(article.publishedAt)}
-                </span>
-              </div>
-            </Link>
-          ))}
+  return (
+    <section className="pb-10">
+      <Container>
+        <SectionRule title="Анализ" />
+        <div className="border-t-[3px] border-primary bg-muted p-6 sm:p-7">
+          <Link href={`/statia/${main.slug}`} className="group block">
+            <span className="text-[15px] font-bold text-accent">Анализ · imoti.news</span>
+            <h2 className="mt-2 font-serif text-[26px] font-bold leading-tight group-hover:text-primary sm:text-[34px]">
+              {main.title}
+            </h2>
+            {main.excerpt && <p className="mt-2 max-w-3xl text-muted-foreground">{main.excerpt}</p>}
+            <span className="mt-2 block text-sm text-muted-foreground">{formatArticleDate(main.publishedAt)}</span>
+          </Link>
+          {rest.length > 0 && (
+            <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+              {rest.map((article) => (
+                <Link key={article.id} href={`/statia/${article.slug}`} className="group block">
+                  <h3 className="font-serif text-lg font-semibold leading-snug group-hover:text-primary">{article.title}</h3>
+                  <span className="mt-1 block text-sm text-muted-foreground">{formatArticleDate(article.publishedAt)}</span>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </Container>
     </section>

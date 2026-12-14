@@ -12,9 +12,9 @@ const ICONS = {
   x: <path d="M4 4l7.2 9.4L4.4 20H7l5-5.6L16.5 20H20l-7.6-9.9L19.2 4H16.6l-4.6 5.1L8 4H4Zm3.1 1.6h1.9l8 10.8h-1.9l-8-10.8Z" />,
 };
 
-export default function ShareButtons({ url, title }: { url: string; title: string }) {
+function shareLinks(url: string, title: string) {
   const u = encodeURIComponent(url);
-  const links = [
+  return [
     {
       key: "facebook",
       label: "Facebook",
@@ -34,10 +34,36 @@ export default function ShareButtons({ url, title }: { url: string; title: strin
       className: "bg-black text-white",
     },
   ] as const;
+}
+
+// Small round icons for the line under the headline.
+export function ShareIcons({ url, title }: { url: string; title: string }) {
+  return (
+    <span className="flex gap-2">
+      {shareLinks(url, title).map((link) => (
+        <a
+          key={link.key}
+          href={link.href}
+          target={link.key === "viber" ? undefined : "_blank"}
+          rel="noopener noreferrer"
+          aria-label={`Сподели във ${link.label}`}
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-border hover:border-foreground"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
+            {ICONS[link.key]}
+          </svg>
+        </a>
+      ))}
+    </span>
+  );
+}
+
+export default function ShareButtons({ url, title }: { url: string; title: string }) {
+  const links = shareLinks(url, title);
 
   return (
     <div className="mt-8 border-t border-border pt-6">
-      <p className="text-base font-semibold text-foreground">Сподели новината</p>
+      <p className="text-base font-bold text-foreground">Сподели новината</p>
       <div className="mt-3 flex flex-wrap gap-3">
         {links.map((link) => (
           <a
@@ -46,7 +72,7 @@ export default function ShareButtons({ url, title }: { url: string; title: strin
             target={link.key === "viber" ? undefined : "_blank"}
             rel="noopener noreferrer"
             aria-label={`Сподели във ${link.label}`}
-            className={`inline-flex min-h-12 items-center gap-2 rounded-md px-5 text-base font-semibold transition-opacity hover:opacity-90 ${link.className}`}
+            className={`inline-flex min-h-12 items-center gap-2 rounded-[3px] px-5 text-base font-bold transition-opacity hover:opacity-90 ${link.className}`}
           >
             <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6" aria-hidden="true">
               {ICONS[link.key]}

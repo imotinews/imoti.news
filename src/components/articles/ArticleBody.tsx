@@ -41,20 +41,20 @@ function isNumericColumn(rows: string[][], col: number) {
 
 export default function ArticleBody({ blocks }: { blocks: ArticleBlock[] }) {
   return (
-    <div className="space-y-5 text-lg leading-8 text-foreground">
+    <div className="space-y-6 font-serif text-[19px] leading-[1.7] text-foreground sm:text-[20px]">
       {blocks.map((block, i) =>
         block.kind === "p" ? (
           <p key={i}>{block.text}</p>
         ) : (
           <div key={i} className="overflow-x-auto">
-            <table className="w-full border-collapse text-base">
+            <table className="w-full border-collapse font-sans text-[17px]">
               <thead>
-                <tr className="border-b-2 border-foreground/80">
+                <tr className="border-b-2 border-foreground">
                   {block.rows[0].map((cell, c) => (
                     <th
                       key={c}
                       scope="col"
-                      className={`px-3 py-2 font-semibold first:pl-0 ${
+                      className={`px-3 py-2 font-bold first:pl-0 ${
                         isNumericColumn(block.rows, c) ? "text-right" : "text-left"
                       }`}
                     >

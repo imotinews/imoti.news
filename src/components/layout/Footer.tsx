@@ -79,27 +79,21 @@ export default async function Footer() {
     .filter((s) => s.url);
 
   return (
-    <footer className="mt-16 border-t border-border bg-background">
+    <footer className="mt-0 bg-[#1d1f23] text-[15px] text-[#b9b2a9]">
       <Container>
-        <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-10 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
-            <p className="text-lg font-bold tracking-tight text-foreground">IMOTI.NEWS</p>
-            <p className="mt-3 text-sm text-muted-foreground">
-              © {new Date().getFullYear()} IMOTI.NEWS. Всички права запазени.
-            </p>
+            <p className="font-serif text-[26px] font-bold tracking-[0.06em] text-white">IMOTI.NEWS</p>
+            <p className="mt-3">Новините за имотите в Пловдив, 27-те областни града и по света.</p>
+            <p className="mt-3 text-sm">© {new Date().getFullYear()} imoti.news. Всички права запазени.</p>
           </div>
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-foreground">
-              Категории
-            </p>
+            <p className="text-sm font-bold uppercase tracking-[0.1em] text-white">Раздели</p>
             <ul className="mt-3 space-y-2">
               {categories.map((category) => (
                 <li key={category.slug}>
-                  <Link
-                    href={`/kategoriya/${category.slug}`}
-                    className="text-sm text-muted-foreground transition-colors hover:text-primary"
-                  >
+                  <Link href={`/kategoriya/${category.slug}`} className="hover:text-white">
                     {category.name}
                   </Link>
                 </li>
@@ -108,16 +102,11 @@ export default async function Footer() {
           </div>
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-foreground">
-              Информация
-            </p>
+            <p className="text-sm font-bold uppercase tracking-[0.1em] text-white">imoti.news</p>
             <ul className="mt-3 space-y-2">
               {INFO_LINKS.map((link) => (
                 <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-primary"
-                  >
+                  <Link href={link.href} className="hover:text-white">
                     {link.label}
                   </Link>
                 </li>
@@ -127,9 +116,7 @@ export default async function Footer() {
 
           {activeSocial.length > 0 && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-foreground">
-                Последвай ни
-              </p>
+              <p className="text-sm font-bold uppercase tracking-[0.1em] text-white">Последвай ни</p>
               <div className="mt-3 flex flex-wrap gap-3">
                 {activeSocial.map((item) => (
                   <a
@@ -138,9 +125,9 @@ export default async function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={item.label}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground/70 transition-colors hover:border-primary hover:text-primary"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white/80 hover:border-white hover:text-white"
                   >
-                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
                       {item.icon}
                     </svg>
                   </a>

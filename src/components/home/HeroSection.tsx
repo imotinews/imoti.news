@@ -3,96 +3,82 @@ import Container from "@/components/layout/Container";
 import ArticleImage from "@/components/articles/ArticleImage";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
 import { formatArticleDate } from "@/lib/article-helpers";
-import { isMeaningfulImage } from "@/lib/images/meaningful";
 
+// Three newspaper columns: the lead as big text, a second story with its
+// picture in the middle, and the latest headlines on the right.
 export default function HeroSection({
   lead,
-  sideArticles,
+  pictured,
+  latest,
 }: {
   lead: ArticleCardData;
-  sideArticles: ArticleCardData[];
+  pictured: ArticleCardData | null;
+  latest: ArticleCardData[];
 }) {
-  const leadHasImage = isMeaningfulImage(lead.imageUrl);
   const leadDate = formatArticleDate(lead.publishedAt);
 
   return (
-    <section className="py-6">
+    <section className="pb-8 pt-6 sm:pt-7">
       <Container>
         <div
-          className={`grid items-start gap-8 ${
-            leadHasImage
-              ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.65fr)_minmax(0,0.95fr)]"
-              : "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+          className={`grid gap-8 lg:gap-0 ${
+            pictured
+              ? "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1.55fr)_minmax(0,0.95fr)]"
+              : "lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]"
           }`}
         >
-          <div className="flex flex-col justify-center">
+          <div className="lg:pr-6">
             {lead.category && (
-              <span className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                {lead.category.name}
-              </span>
+              <span className="text-[15px] font-bold leading-none text-primary">{lead.category.name}</span>
             )}
             <Link href={`/statia/${lead.slug}`} className="group">
-              <h1 className="mt-3 text-3xl font-bold leading-[1.15] tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-4xl">
+              <h1 className="mt-3 font-serif text-[31px] font-bold leading-[1.1] tracking-[-0.01em] group-hover:text-primary sm:text-[40px]">
                 {lead.title}
               </h1>
             </Link>
             {lead.excerpt && (
-              <p className="mt-4 line-clamp-3 text-lg leading-relaxed text-muted-foreground">
-                {lead.excerpt}
-              </p>
+              <p className="mt-3.5 line-clamp-5 text-lg leading-relaxed text-[#3d3833]">{lead.excerpt}</p>
             )}
             {leadDate && <p className="mt-3 text-sm text-muted-foreground">{leadDate}</p>}
-            <Link
-              href={`/statia/${lead.slug}`}
-              className="mt-6 inline-flex w-fit items-center gap-2 rounded-md bg-primary px-5 py-3 text-base font-semibold text-primary-foreground transition-colors hover:opacity-90"
-            >
-              Прочети повече →
-            </Link>
-
-            <div className="mt-8 flex gap-1.5">
-              <span className="h-1.5 w-4 rounded-full bg-primary" />
-              <span className="h-1.5 w-1.5 rounded-full bg-border" />
-              <span className="h-1.5 w-1.5 rounded-full bg-border" />
-            </div>
           </div>
 
-          {leadHasImage && (
-            <Link href={`/statia/${lead.slug}`} className="block overflow-hidden rounded-lg">
-              <div className="relative aspect-[4/3] w-full lg:aspect-[4/5]">
-                <ArticleImage src={lead.imageUrl} alt={lead.title} sizes="(min-width: 1024px) 22vw, 100vw" />
-              </div>
-            </Link>
+          {pictured && (
+            <div className="lg:px-6">
+              <Link href={`/statia/${pictured.slug}`} className="group block">
+                <div className="relative mb-3.5 aspect-[3/2] overflow-hidden">
+                  <ArticleImage src={pictured.imageUrl} alt={pictured.title} sizes="(min-width: 1024px) 40vw, 100vw" />
+                </div>
+                <div className="lg:px-4 lg:text-center">
+                  {pictured.category && (
+                    <span className="text-[15px] font-bold leading-none text-primary">{pictured.category.name}</span>
+                  )}
+                  <h2 className="mt-2 font-serif text-[23px] font-semibold leading-tight group-hover:text-primary sm:text-[27px]">
+                    {pictured.title}
+                  </h2>
+                  {pictured.excerpt && (
+                    <p className="mt-2 line-clamp-3 text-base leading-relaxed text-muted-foreground">{pictured.excerpt}</p>
+                  )}
+                </div>
+              </Link>
+            </div>
           )}
 
-          <div className="flex flex-col divide-y divide-border">
-            {sideArticles.map((article) => {
-              const hasImage = isMeaningfulImage(article.imageUrl);
-              const date = formatArticleDate(article.publishedAt);
-              return (
-                <Link
-                  key={article.slug}
-                  href={`/statia/${article.slug}`}
-                  className="group flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    {article.category && (
-                      <span className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                        {article.category.name}
-                      </span>
-                    )}
-                    <h3 className="mt-1.5 text-lg font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
-                      {article.title}
-                    </h3>
-                    {date && <span className="mt-1.5 block text-sm text-muted-foreground">{date}</span>}
-                  </div>
-                  {hasImage && (
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md">
-                      <ArticleImage src={article.imageUrl} alt={article.title} sizes="64px" />
-                    </div>
-                  )}
+          <div className="lg:border-l lg:border-border lg:pl-6">
+            <p className="mb-1 text-base font-bold text-accent">Последни новини</p>
+            <div className="divide-y divide-border">
+              {latest.map((article) => (
+                <Link key={article.slug} href={`/statia/${article.slug}`} className="group block py-3">
+                  <h3 className="font-serif text-lg font-semibold leading-snug group-hover:text-primary">
+                    {article.title}
+                  </h3>
+                  <span className="mt-1 block text-sm text-muted-foreground">
+                    {article.category?.name}
+                    {article.category && " · "}
+                    {formatArticleDate(article.publishedAt)}
+                  </span>
                 </Link>
-              );
-            })}
+              ))}
+            </div>
           </div>
         </div>
       </Container>

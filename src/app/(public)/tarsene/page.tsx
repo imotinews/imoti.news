@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Container from "@/components/layout/Container";
-import ArticleCard from "@/components/articles/ArticleCard";
+import ArticleListRow from "@/components/articles/ArticleListRow";
 import { searchPublished } from "@/lib/queries";
 import { estimateReadMinutes } from "@/lib/article-helpers";
 
@@ -20,11 +20,11 @@ export default async function SearchPage({
   return (
     <Container>
       <div className="py-8">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="font-serif text-[34px] font-bold leading-tight text-foreground sm:text-[44px]">
           Търсене
         </h1>
 
-        <form method="get" className="mt-4 flex max-w-md gap-2">
+        <form method="get" className="mt-4 flex max-w-xl gap-2">
           <label htmlFor="q" className="sr-only">
             Ключова дума
           </label>
@@ -34,11 +34,11 @@ export default async function SearchPage({
             type="text"
             defaultValue={q}
             placeholder="Търси по ключова дума..."
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+            className="w-full rounded-[3px] border border-foreground/40 bg-white px-4 py-3 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
           />
           <button
             type="submit"
-            className="shrink-0 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90"
+            className="shrink-0 rounded-[3px] bg-foreground px-6 py-3 text-base font-bold text-background hover:opacity-90"
           >
             Търси
           </button>
@@ -60,9 +60,9 @@ export default async function SearchPage({
               {results.length} {results.length === 1 ? "резултат" : "резултата"} за &quot;
               {q}&quot;
             </p>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-2 max-w-[900px] divide-y divide-border">
               {results.map((article) => (
-                <ArticleCard
+                <ArticleListRow
                   key={article.id}
                   article={{ ...article, readMinutes: estimateReadMinutes(article.rewrittenContent) }}
                 />

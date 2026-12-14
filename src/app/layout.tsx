@@ -1,12 +1,21 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Literata, Onest } from "next/font/google";
 import CookieConsent from "@/components/CookieConsent";
 import ConsentGatedAnalytics from "@/components/analytics/ConsentGatedAnalytics";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+// Onest for text and labels, Literata for headlines and article text. Both
+// keep the familiar Cyrillic letter shapes on a lang="bg" page (Source Serif
+// switches to the Bulgarian italic-like forms, which older readers find odd).
+const onest = Onest({
+  variable: "--font-onest",
   subsets: ["latin", "cyrillic"],
+});
+
+const literata = Literata({
+  variable: "--font-literata",
+  subsets: ["latin", "cyrillic"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
@@ -31,7 +40,7 @@ const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="bg" className={`${inter.variable} h-full antialiased`}>
+    <html lang="bg" className={`${onest.variable} ${literata.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         {children}
         <CookieConsent />
