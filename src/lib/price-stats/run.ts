@@ -9,7 +9,7 @@ const DEAL_TYPE = "prodazhbi";
 
 export type PriceStatsSourceResult = { source: string; rowsSaved: number; error: string | null };
 
-async function saveRows(source: string, rows: RawPriceRow[], asOfDate: Date): Promise<number> {
+export async function saveRows(source: string, rows: RawPriceRow[], asOfDate: Date): Promise<number> {
   let saved = 0;
   for (const row of rows) {
     await prisma.marketPriceStat.upsert({
@@ -48,14 +48,18 @@ async function saveRows(source: string, rows: RawPriceRow[], asOfDate: Date): Pr
 // Each site is fetched and saved independently -- one failing (layout
 // change, temporary block, timeout) shouldn't lose the other two's data
 // for the week.
-export async function runPriceStatsScrape(): Promise<PriceStatsSourceResult[]> {
+export const PRICE_SOURCES = ["imot_bg", "imoti_net", "alo_bg"] as const;
+
+// `only` limits the run to some sources, so one that failed can be tried
+// again on the next run without fetching the others twice in a week.
+export async function runPriceStatsScrape(only?: readonly string[]): Promise<PriceStatsSourceResult[]> {
   const asOfDate = new Date(new Date().toISOString().slice(0, 10));
 
   const jobs: { source: string; fn: () => Promise<RawPriceRow[]> }[] = [
     { source: "imot_bg", fn: scrapeImotBg },
-    { source: "imoti_net", fn: scrapeImotiNet },
+    { source: "imoti_net", fn: () => scrapeImotiNet() },
     { source: "alo_bg", fn: scrapeAloBg },
-  ];
+  ].filter((job) => !only || only.includes(job.source));
 
   const results: PriceStatsSourceResult[] = [];
 

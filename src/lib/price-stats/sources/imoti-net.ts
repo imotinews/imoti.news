@@ -11,8 +11,10 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export async function scrapeImotiNet(): Promise<RawPriceRow[]> {
-  const url = `${BASE_URL}?ad_type_id=2&city_id=2&region_id=0&currency_id=4&date=${todayIso()}`;
+// imoti.net also answers for past dates, which is how missed weeks are
+// filled in afterwards (scripts/prices-backfill.ts).
+export async function scrapeImotiNet(dateIso: string = todayIso()): Promise<RawPriceRow[]> {
+  const url = `${BASE_URL}?ad_type_id=2&city_id=2&region_id=0&currency_id=4&date=${dateIso}`;
   const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
   if (!res.ok) throw new Error(`imoti.net: HTTP ${res.status}`);
 
