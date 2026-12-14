@@ -50,8 +50,8 @@ function MarketStrip() {
 export function Masthead({ small = false }: { small?: boolean }) {
   return (
     <span
-      className={`font-serif font-bold tracking-[0.07em] text-foreground ${
-        small ? "text-[26px]" : "text-[28px] sm:text-[50px]"
+      className={`whitespace-nowrap font-serif font-bold tracking-[0.07em] text-foreground ${
+        small ? "text-[26px]" : "text-[28px] sm:text-[36px] lg:text-[50px]"
       } leading-none`}
     >
       IMOTI
@@ -100,13 +100,13 @@ export default async function Header() {
 
           <Link href="/" className="text-center" aria-label="imoti.news, начало">
             <Masthead />
-            <span className="mt-2 hidden text-[13px] uppercase tracking-[0.16em] text-muted-foreground sm:block">
+            <span className="mt-2 hidden text-[13px] uppercase tracking-[0.16em] text-muted-foreground lg:block">
               Новините за имотите · Пловдив и цялата страна
             </span>
           </Link>
 
           <div className="flex items-center justify-end gap-5 text-[15px] font-semibold">
-            <Link href="/za-nas" className="hidden hover:text-primary sm:block">
+            <Link href="/za-nas" className="hidden whitespace-nowrap hover:text-primary lg:block">
               За нас
             </Link>
             <Link
