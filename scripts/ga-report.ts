@@ -1,6 +1,6 @@
 // Prints the Google Analytics summary for the last N days (default 7),
 // the same numbers as admin → Статистика. Never prints the key.
-//   npx tsx scripts/ga-report.ts 30
+//   npx tsx --env-file=.env scripts/ga-report.ts 30
 import { getAnalyticsSummary, isAnalyticsConfigured } from "../src/lib/analytics/ga4-client";
 
 async function main() {

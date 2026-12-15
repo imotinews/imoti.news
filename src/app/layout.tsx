@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Literata, Onest } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
 import CookieConsent from "@/components/CookieConsent";
-import ConsentGatedAnalytics from "@/components/analytics/ConsentGatedAnalytics";
 import "./globals.css";
 
 // Onest for text and labels, Literata for headlines and article text. Both
@@ -37,19 +35,13 @@ export const metadata: Metadata = {
   },
 };
 
-const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="bg" className={`${onest.variable} ${literata.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         {children}
         <CookieConsent />
-        {/* Vercel's visitor count: no cookies, no personal data, so it counts
-            everyone (Google Analytics only counts those who accept cookies). */}
-        <Analytics />
       </body>
-      {gaId && <ConsentGatedAnalytics gaId={gaId} />}
     </html>
   );
 }
