@@ -68,8 +68,9 @@ export default async function Header() {
 
           <Link href="/" className="text-center" aria-label="imoti.news, начало">
             <Masthead />
-            <span className="mt-2 hidden text-[13px] uppercase tracking-[0.16em] text-muted-foreground lg:block">
-              Новините за имотите · Пловдив и цялата страна
+            {/* The masthead's Bulgarian mirror: IMOTI.NEWS = НОВИНИ ЗА ИМОТИ. */}
+            <span className="mt-1.5 block pl-[0.34em] text-[11px] font-semibold uppercase tracking-[0.34em] text-muted-foreground sm:pl-[0.4em] sm:text-[13px] sm:tracking-[0.4em] lg:mt-2 lg:pl-[0.5em] lg:text-[17px] lg:tracking-[0.5em]">
+              Новини за имоти
             </span>
           </Link>
 
