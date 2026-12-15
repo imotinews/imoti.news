@@ -1,17 +1,34 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { BetaAnalyticsDataClient } from "@google-analytics/data";
 
+// On Vercel the key comes from environment variables. On the owner's own
+// computer it can instead be the key file Google gives you, dropped into
+// secrets/google-analytics.json (gitignored, never committed).
+const LOCAL_KEY_FILE = path.join(process.cwd(), "secrets", "google-analytics.json");
+
+function readCredentials(): { clientEmail: string; privateKey: string } | null {
+  const clientEmail = process.env.GOOGLE_ANALYTICS_CLIENT_EMAIL;
+  const privateKey = process.env.GOOGLE_ANALYTICS_PRIVATE_KEY;
+  if (clientEmail && privateKey) return { clientEmail, privateKey };
+  if (!existsSync(LOCAL_KEY_FILE)) return null;
+  try {
+    const file = JSON.parse(readFileSync(LOCAL_KEY_FILE, "utf8").replace(/^\uFEFF/, ""));
+    if (file.client_email && file.private_key) return { clientEmail: file.client_email, privateKey: file.private_key };
+  } catch {
+    // A broken file counts as "not connected".
+  }
+  return null;
+}
+
 export function isAnalyticsConfigured(): boolean {
-  return Boolean(
-    process.env.GOOGLE_ANALYTICS_CLIENT_EMAIL &&
-      process.env.GOOGLE_ANALYTICS_PRIVATE_KEY &&
-      process.env.GOOGLE_ANALYTICS_PROPERTY_ID
-  );
+  return Boolean(readCredentials() && process.env.GOOGLE_ANALYTICS_PROPERTY_ID);
 }
 
 function getClient(): BetaAnalyticsDataClient | null {
-  const clientEmail = process.env.GOOGLE_ANALYTICS_CLIENT_EMAIL;
-  const privateKey = process.env.GOOGLE_ANALYTICS_PRIVATE_KEY;
-  if (!clientEmail || !privateKey) return null;
+  const credentials = readCredentials();
+  if (!credentials) return null;
+  const { clientEmail, privateKey } = credentials;
 
   return new BetaAnalyticsDataClient({
     credentials: {

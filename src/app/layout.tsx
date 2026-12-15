@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Literata, Onest } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import CookieConsent from "@/components/CookieConsent";
 import ConsentGatedAnalytics from "@/components/analytics/ConsentGatedAnalytics";
 import "./globals.css";
@@ -44,6 +45,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         <CookieConsent />
+        {/* Vercel's visitor count: no cookies, no personal data, so it counts
+            everyone (Google Analytics only counts those who accept cookies). */}
+        <Analytics />
       </body>
       {gaId && <ConsentGatedAnalytics gaId={gaId} />}
     </html>
