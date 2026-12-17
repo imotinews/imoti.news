@@ -8,11 +8,11 @@ import { deriveExcerpt, generateUniqueSlug } from "@/lib/article-helpers";
 import {
   uploadImage,
   deleteImage,
-  fetchImageFromUrl,
   generateImageWithAI,
   ImageGenQuotaError,
 } from "@/lib/images/store";
 import { applyCategoryStockPhotoFallback } from "@/lib/actions/stock-photo-fallback";
+import { fetchPhotoFromLink } from "@/lib/images/from-link";
 
 async function requireAdmin() {
   const session = await auth();
@@ -161,7 +161,8 @@ async function deleteArticleImageBlob(url: string) {
 async function replaceArticleImage(
   id: string,
   newUrl: string,
-  attribution: { name: string | null; url: string | null; source?: string | null } = { name: null, url: null }
+  attribution: { name: string | null; url: string | null; source?: string | null } = { name: null, url: null },
+  takenFrom: { url: string | null; at: Date | null } = { url: null, at: null }
 ) {
   const existing = await prisma.article.findUnique({ where: { id }, select: { imageUrl: true } });
 
@@ -175,6 +176,8 @@ async function replaceArticleImage(
       imageAttributionName: attribution.name,
       imageAttributionUrl: attribution.url,
       imageAttributionSource: attribution.source ?? null,
+      imageSourceUrl: takenFrom.url,
+      imageTakenAt: takenFrom.at,
     },
   });
 
@@ -191,13 +194,14 @@ export async function setArticleImageFromStock(id: string, stockImageUrl: string
   await requireAdmin();
   const stock = await prisma.stockPhoto.findFirst({
     where: { imageUrl: stockImageUrl },
-    select: { attributionName: true, attributionUrl: true, attributionSource: true },
+    select: { attributionName: true, attributionUrl: true, attributionSource: true, sourceUrl: true, createdAt: true },
   });
-  await replaceArticleImage(id, stockImageUrl, {
-    name: stock?.attributionName ?? null,
-    url: stock?.attributionUrl ?? null,
-    source: stock?.attributionSource ?? null,
-  });
+  await replaceArticleImage(
+    id,
+    stockImageUrl,
+    { name: stock?.attributionName ?? null, url: stock?.attributionUrl ?? null, source: stock?.attributionSource ?? null },
+    { url: stock?.sourceUrl ?? null, at: stock?.sourceUrl ? stock.createdAt : null }
+  );
 }
 
 // Photographer credit typed in by hand, e.g. for a Wikimedia Commons photo:
@@ -238,13 +242,18 @@ export async function setArticleImageFromUrl(
     return { status: "error", message: "Въведи URL адрес." };
   }
 
-  const image = await fetchImageFromUrl(sourceUrl);
-  if (!image) {
-    return { status: "error", message: "Не успях да извлека снимка от този адрес." };
+  // Wikimedia: author and licence go under the photo by themselves. Any other
+  // site: its name, linking to it (removable in the credit fields). Either
+  // way the link and the date are kept for the admin.
+  let photo;
+  try {
+    photo = await fetchPhotoFromLink(sourceUrl);
+  } catch (error) {
+    return { status: "error", message: (error as Error).message };
   }
 
-  const url = await uploadImage(image, id);
-  await replaceArticleImage(id, url);
+  const url = await uploadImage({ bytes: photo.bytes, contentType: photo.contentType }, id);
+  await replaceArticleImage(id, url, photo.credit, { url: photo.sourceUrl, at: new Date() });
 
   return { status: "success" };
 }
@@ -288,7 +297,14 @@ export async function removeArticleImage(id: string) {
   const existing = await prisma.article.findUnique({ where: { id }, select: { imageUrl: true } });
   await prisma.article.update({
     where: { id },
-    data: { imageUrl: null, imageAttributionName: null, imageAttributionUrl: null, imageAttributionSource: null },
+    data: {
+      imageUrl: null,
+      imageAttributionName: null,
+      imageAttributionUrl: null,
+      imageAttributionSource: null,
+      imageSourceUrl: null,
+      imageTakenAt: null,
+    },
   });
 
   if (existing?.imageUrl) {

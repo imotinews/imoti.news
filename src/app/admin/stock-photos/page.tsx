@@ -56,8 +56,13 @@ export default async function AdminStockPhotosPage() {
                 />
                 <StockPhotoCityPicker photoId={photo.id} currentCity={photo.city} />
                 {photo.attributionName && (
-                  <p className="truncate text-[11px] text-muted-foreground" title={`${photo.attributionName}, ${photo.attributionSource ?? "Unsplash"}`}>
-                    {photo.attributionName}, {photo.attributionSource ?? "Unsplash"}
+                  <p className="truncate text-[11px] text-muted-foreground" title={photo.sourceUrl ?? undefined}>
+                    Снимка: {photo.attributionName}
+                    {photo.attributionSource
+                      ? `, ${photo.attributionSource}`
+                      : photo.attributionUrl?.includes("unsplash.com")
+                        ? ", Unsplash"
+                        : ""}
                   </p>
                 )}
                 <form

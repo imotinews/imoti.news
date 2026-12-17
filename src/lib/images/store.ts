@@ -22,47 +22,69 @@ export async function deleteImage(url: string): Promise<void> {
   });
 }
 
-function extractOgImage(html: string): string | null {
-  const match = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
-    ?? html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-  return match?.[1] ?? null;
+// Picture candidates on a page, best first: the share image, then the
+// photos in the page itself (lazy-loaded ones too), without logos and icons.
+function imageCandidates(html: string): string[] {
+  const found: string[] = [];
+  const share =
+    html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ??
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ??
+    html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
+  if (share) found.push(share[1]);
+
+  for (const tag of html.matchAll(/<img\b[^>]*>/gi)) {
+    const attrs = tag[0];
+    const pick = (name: string) => attrs.match(new RegExp(`\\s${name}=["']([^"']+)["']`, "i"))?.[1];
+    let src = pick("data-lazy-src") ?? pick("data-src") ?? pick("srcset")?.split(/\s/)[0] ?? pick("src");
+    if (!src || src.startsWith("data:")) continue;
+    // Next.js pictures: /_next/image?url=<the real picture>&w=...
+    const nextImage = src.match(/\/_next\/image\?url=([^&]+)/);
+    if (nextImage) src = decodeURIComponent(nextImage[1]);
+    if (/logo|icon|sprite|avatar|flag|banner|pixel|upgrade|badge|button|\.svg|\.gif/i.test(src)) continue;
+    found.push(src.replace(/&amp;/g, "&"));
+  }
+  return [...new Set(found)];
 }
 
-// Accepts either a direct image URL or a webpage URL (extracts <meta property="og:image">).
-export async function fetchImageFromUrl(sourceUrl: string): Promise<ImageBytes | null> {
-  const initial = await fetch(sourceUrl, {
-    headers: { "User-Agent": "imoti.news (+https://imoti.news)" },
-  }).catch(() => null);
+const HEADERS = { "User-Agent": "imoti.news (+https://imoti.news)" };
+const MIN_PHOTO_BYTES = 30 * 1024; // smaller is an icon or a thumbnail, not a photo
 
+async function downloadImage(url: string, minBytes: number): Promise<ImageBytes | null> {
+  const response = await fetch(url, { headers: HEADERS }).catch(() => null);
+  if (!response || !response.ok) return null;
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("image/") || contentType.includes("svg")) return null;
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (buffer.byteLength > MAX_BYTES || buffer.byteLength < minBytes) return null;
+  return { bytes: buffer, contentType: contentType.split(";")[0] };
+}
+
+// Accepts either a direct image URL or a webpage URL: the share image first,
+// otherwise the first real photo on the page (up to six are tried).
+export async function fetchImageFromUrl(sourceUrl: string): Promise<ImageBytes | null> {
+  const initial = await fetch(sourceUrl, { headers: HEADERS }).catch(() => null);
   if (!initial || !initial.ok) return null;
 
   const contentType = initial.headers.get("content-type") ?? "";
-
   if (contentType.startsWith("image/")) {
     const buffer = Buffer.from(await initial.arrayBuffer());
     if (buffer.byteLength > MAX_BYTES) return null;
     return { bytes: buffer, contentType: contentType.split(";")[0] };
   }
-
   if (!contentType.includes("text/html")) return null;
 
   const html = await initial.text();
-  const ogImageUrl = extractOgImage(html);
-  if (!ogImageUrl) return null;
-
-  const absoluteUrl = new URL(ogImageUrl, sourceUrl).toString();
-  const imageResponse = await fetch(absoluteUrl, {
-    headers: { "User-Agent": "imoti.news (+https://imoti.news)" },
-  }).catch(() => null);
-
-  if (!imageResponse || !imageResponse.ok) return null;
-  const imageContentType = imageResponse.headers.get("content-type") ?? "image/jpeg";
-  if (!imageContentType.startsWith("image/")) return null;
-
-  const buffer = Buffer.from(await imageResponse.arrayBuffer());
-  if (buffer.byteLength > MAX_BYTES) return null;
-
-  return { bytes: buffer, contentType: imageContentType.split(";")[0] };
+  for (const candidate of imageCandidates(html).slice(0, 6)) {
+    let absoluteUrl: string;
+    try {
+      absoluteUrl = new URL(candidate, sourceUrl).toString();
+    } catch {
+      continue;
+    }
+    const image = await downloadImage(absoluteUrl, MIN_PHOTO_BYTES);
+    if (image) return image;
+  }
+  return null;
 }
 
 // The free Gemini tier has a hard 0-request quota for image-generation

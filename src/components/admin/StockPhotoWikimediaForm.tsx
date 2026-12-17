@@ -1,25 +1,26 @@
 "use client";
 
 import { useActionState } from "react";
-import { addStockPhotoFromWikimedia, type WikimediaAddState } from "@/lib/actions/stock-photos";
+import { addStockPhotoFromLink, type LinkAddState } from "@/lib/actions/stock-photos";
 import { CITIES } from "@/lib/cities";
 
-const initialState: WikimediaAddState = { status: "idle" };
+const initialState: LinkAddState = { status: "idle" };
 const field =
   "w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none";
 
 export default function StockPhotoWikimediaForm({ categories }: { categories: { id: string; name: string }[] }) {
-  const [state, formAction, pending] = useActionState(addStockPhotoFromWikimedia, initialState);
+  const [state, formAction, pending] = useActionState(addStockPhotoFromLink, initialState);
 
   return (
     <form action={formAction} className="rounded-lg border border-border bg-background p-4">
-      <h2 className="text-sm font-semibold text-foreground">Добави от Wikimedia / Wikipedia</h2>
+      <h2 className="text-sm font-semibold text-foreground">Добави снимка от линк</h2>
       <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
-        Постави линка към снимката (страницата ѝ в Wikimedia Commons или в Wikipedia). Авторът и лицензът се
-        попълват сами и излизат под снимката. Приемат се само CC BY, CC BY-SA, CC0 и обществено достояние.
+        Wikimedia Commons / Wikipedia: авторът и лицензът се попълват сами (само CC BY, CC BY-SA, CC0 и
+        обществено достояние). Друг сайт (на приятел, строителна фирма): под снимката пише името на сайта с
+        линк към него. И в двата случая се пази откъде и кога е взета.
       </p>
       <div className="mt-3 grid gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <input name="link" type="url" required placeholder="https://commons.wikimedia.org/wiki/File:..." className={field} />
+        <input name="link" type="url" required placeholder="Линк към снимката или към страницата с нея" className={field} />
         <select name="categoryId" defaultValue="" className={field}>
           <option value="">— без раздел —</option>
           {categories.map((c) => (

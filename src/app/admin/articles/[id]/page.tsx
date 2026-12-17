@@ -172,6 +172,7 @@ export default async function ArticlePreviewPage({
                 url: article.imageAttributionUrl,
                 source: article.imageAttributionSource,
               }}
+              takenFrom={{ url: article.imageSourceUrl, at: article.imageTakenAt }}
             />
           </div>
 

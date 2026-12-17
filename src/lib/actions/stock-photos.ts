@@ -6,17 +6,18 @@ import { prisma } from "@/lib/prisma";
 import { deleteImage } from "@/lib/images/store";
 import { backfillMissingCoverImages } from "@/lib/actions/stock-photo-fallback";
 import { put } from "@vercel/blob";
-import { fetchWikimediaPhoto } from "@/lib/images/wikimedia";
+import { fetchPhotoFromLink } from "@/lib/images/from-link";
 
-export type WikimediaAddState = { status: "idle" | "success" | "error"; message?: string };
+export type LinkAddState = { status: "idle" | "success" | "error"; message?: string };
 
-// Paste a Wikimedia Commons / Wikipedia link: the photo is checked for a free
-// licence, stored in our Blob storage and added to the pool with its author
-// and licence, so the credit under it appears by itself.
-export async function addStockPhotoFromWikimedia(
-  _prev: WikimediaAddState,
+// Paste a link: a Wikimedia Commons / Wikipedia photo (licence checked, author
+// and licence filled in) or a photo from any other site, e.g. a friend's
+// building firm (credited with the site's name). Stored in our Blob storage
+// and added to the pool, with the link it came from.
+export async function addStockPhotoFromLink(
+  _prev: LinkAddState,
   formData: FormData
-): Promise<WikimediaAddState> {
+): Promise<LinkAddState> {
   await requireAdmin();
   const link = String(formData.get("link") ?? "").trim();
   const categoryId = String(formData.get("categoryId") ?? "") || null;
@@ -24,13 +25,13 @@ export async function addStockPhotoFromWikimedia(
   if (!link) return { status: "error", message: "Постави линк към снимката." };
 
   try {
-    const photo = await fetchWikimediaPhoto(link);
-    const existing = await prisma.stockPhoto.findFirst({ where: { attributionUrl: photo.pageUrl } });
+    const photo = await fetchPhotoFromLink(link);
+    const existing = await prisma.stockPhoto.findFirst({ where: { sourceUrl: photo.sourceUrl } });
     if (existing) return { status: "error", message: "Тази снимка вече е в склада." };
 
     const extension = photo.contentType.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
-    const safeName = photo.fileTitle.replace(/\.[a-z]+$/i, "").replace(/[^a-z0-9-]/gi, "-").slice(0, 50);
-    const blob = await put(`stock/wiki-${safeName}-${Date.now()}.${extension}`, photo.bytes, {
+    const safeName = photo.nameHint.replace(/\.[a-z]+$/i, "").replace(/[^a-z0-9-]/gi, "-").slice(0, 50);
+    const blob = await put(`stock/link-${safeName}-${Date.now()}.${extension}`, photo.bytes, {
       access: "public",
       contentType: photo.contentType,
     });
@@ -39,13 +40,15 @@ export async function addStockPhotoFromWikimedia(
         imageUrl: blob.url,
         categoryId,
         city,
-        attributionName: photo.author,
-        attributionUrl: photo.pageUrl,
-        attributionSource: photo.credit,
+        attributionName: photo.credit.name,
+        attributionUrl: photo.credit.url,
+        attributionSource: photo.credit.source,
+        sourceUrl: photo.sourceUrl,
       },
     });
     revalidatePath("/admin/stock-photos");
-    return { status: "success", message: `Добавена: ${photo.author}, ${photo.credit}` };
+    const credit = [photo.credit.name, photo.credit.source].filter(Boolean).join(", ");
+    return { status: "success", message: `Добавена. Под снимката ще пише: „Снимка: ${credit}“` };
   } catch (error) {
     return { status: "error", message: (error as Error).message };
   }

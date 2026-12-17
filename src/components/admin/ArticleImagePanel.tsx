@@ -19,11 +19,13 @@ export default function ArticleImagePanel({
   imageUrl,
   stockPhotos = [],
   credit = { name: null, url: null, source: null },
+  takenFrom = { url: null, at: null },
 }: {
   articleId: string;
   imageUrl: string | null;
   stockPhotos?: { id: string; imageUrl: string }[];
   credit?: { name: string | null; url: string | null; source: string | null };
+  takenFrom?: { url: string | null; at: Date | null };
 }) {
   const creditInput =
     "mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none";
@@ -61,6 +63,15 @@ export default function ArticleImagePanel({
             <p className="text-[11px] leading-snug text-muted-foreground">
               За Unsplash остави последното празно. Без автор под снимката не излиза нищо.
             </p>
+            {takenFrom.url && (
+              <p className="break-all text-[11px] leading-snug text-muted-foreground">
+                Взета от:{" "}
+                <a href={takenFrom.url} target="_blank" rel="noopener noreferrer" className="underline">
+                  {takenFrom.url}
+                </a>
+                {takenFrom.at && `, ${takenFrom.at.toLocaleDateString("bg-BG")}`} (вижда се само тук)
+              </p>
+            )}
             <button type="submit" className="w-full rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted">
               Запази автора
             </button>

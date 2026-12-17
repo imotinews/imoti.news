@@ -149,14 +149,16 @@ export default async function ArticlePage({
                   ) : (
                     article.imageAttributionName
                   )}
-                  ,{" "}
                   {article.imageAttributionSource ? (
-                    article.imageAttributionSource
-                  ) : (
-                    <a href={UNSPLASH_HOME_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                      Unsplash
-                    </a>
-                  )}
+                    `, ${article.imageAttributionSource}`
+                  ) : article.imageAttributionUrl?.includes("unsplash.com") ? (
+                    <>
+                      ,{" "}
+                      <a href={UNSPLASH_HOME_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                        Unsplash
+                      </a>
+                    </>
+                  ) : null}
                 </figcaption>
               )}
               {isAiIllustration(article.imageUrl) && (

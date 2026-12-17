@@ -148,6 +148,9 @@ model Article {
   // Licence and source after the author, e.g. "CC BY-SA 4.0, Wikimedia Commons".
   // Empty for Unsplash credits (the caption then says "Unsplash").
   imageAttributionSource String?  @map("image_attribution_source")
+  // Where the picture was taken from and when (only for the admin, not shown).
+  imageSourceUrl         String?    @map("image_source_url")
+  imageTakenAt           DateTime?  @map("image_taken_at")
   rewrittenContent  String        @map("rewritten_content")
   originalUrl       String        @map("original_url")
   sourceName        String        @map("source_name")
@@ -288,6 +291,8 @@ model StockPhoto {
   // Town the photo shows, e.g. "Пловдив". Such a photo goes only on stories
   // whose headline names that town.
   city            String? @map("city")
+  // The link the photo was taken from (Wikimedia page or a friend's site).
+  sourceUrl       String? @map("source_url")
 
   @@index([categoryId, lastUsedAt])
   @@map("stock_photos")

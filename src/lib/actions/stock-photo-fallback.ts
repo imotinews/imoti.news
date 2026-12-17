@@ -10,6 +10,8 @@ type PoolPhoto = {
   attributionName: string | null;
   attributionUrl: string | null;
   attributionSource: string | null;
+  sourceUrl: string | null;
+  createdAt: Date;
 };
 
 const POOL_SELECT = {
@@ -21,6 +23,8 @@ const POOL_SELECT = {
   attributionName: true,
   attributionUrl: true,
   attributionSource: true,
+  sourceUrl: true,
+  createdAt: true,
 } as const;
 
 // Which pool photo a story gets (rule of 17.12.2026):
@@ -54,6 +58,8 @@ function creditOf(photo: PoolPhoto) {
     imageAttributionName: photo.attributionName,
     imageAttributionUrl: photo.attributionUrl,
     imageAttributionSource: photo.attributionSource,
+    imageSourceUrl: photo.sourceUrl,
+    imageTakenAt: photo.sourceUrl ? photo.createdAt : null,
   };
 }
 
