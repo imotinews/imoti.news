@@ -12,6 +12,7 @@ const CATEGORY_NAV_ORDER = [
   "investitsii",
   "mezhdunarodni-pazari",
   "saveti-dizain",
+  "sabitiya",
   "galerii",
 ];
 
@@ -86,7 +87,7 @@ export default async function Header() {
 
         <nav
           aria-label="Раздели"
-          className="no-scrollbar flex gap-6 overflow-x-auto whitespace-nowrap border-y border-border pt-3 text-[14px] font-bold uppercase tracking-[0.06em]"
+          className="no-scrollbar flex gap-6 overflow-x-auto whitespace-nowrap border-y border-border pt-3 text-[14px] font-bold uppercase tracking-[0.06em] lg:justify-center lg:gap-9"
         >
           <Link href="/" className="border-b-[3px] border-transparent pb-2.5 hover:border-primary">
             Начало
