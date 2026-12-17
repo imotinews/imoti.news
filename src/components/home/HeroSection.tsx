@@ -48,7 +48,7 @@ export default function HeroSection({
                 {lead.title}
               </h1>
               {lead.excerpt && (
-                <p className="mt-3 line-clamp-5 text-[17px] leading-relaxed text-[#3d3833]">{lead.excerpt}</p>
+                <p className="mt-3 line-clamp-5 text-[17px] leading-relaxed text-[#3d3833] lg:line-clamp-[9]">{lead.excerpt}</p>
               )}
               {leadDate && <p className="mt-3 text-sm text-muted-foreground">{leadDate}</p>}
             </div>
@@ -71,7 +71,7 @@ export default function HeroSection({
                   <span className="block text-[13px] font-bold text-muted-foreground">
                     {formatArticleDate(article.publishedAt)}
                   </span>
-                  <h3 className="mt-0.5 font-serif text-[17px] font-semibold leading-snug group-hover:text-primary">
+                  <h3 className="mt-0.5 font-serif text-base font-semibold leading-snug group-hover:text-primary">
                     {article.title}
                   </h3>
                 </Link>
