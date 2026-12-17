@@ -158,16 +158,19 @@ async function deleteArticleImageBlob(url: string) {
   await deleteImage(url);
 }
 
-async function replaceArticleImage(id: string, newUrl: string) {
+async function replaceArticleImage(
+  id: string,
+  newUrl: string,
+  attribution: { name: string | null; url: string | null } = { name: null, url: null }
+) {
   const existing = await prisma.article.findUnique({ where: { id }, select: { imageUrl: true } });
 
-  // Any manual replacement (upload, URL extract, AI-gen, stock pick) means
-  // this is no longer the Unsplash pick that may have set these -- stale
-  // attribution under someone else's photo would be both wrong and a
-  // guideline violation.
+  // A new picture always replaces the old credit: stale attribution under
+  // someone else's photo would be both wrong and a guideline violation. Only
+  // a stock photo taken from Unsplash brings its own credit along.
   await prisma.article.update({
     where: { id },
-    data: { imageUrl: newUrl, imageAttributionName: null, imageAttributionUrl: null },
+    data: { imageUrl: newUrl, imageAttributionName: attribution.name, imageAttributionUrl: attribution.url },
   });
 
   if (existing?.imageUrl) {
@@ -181,7 +184,14 @@ async function replaceArticleImage(id: string, newUrl: string) {
 
 export async function setArticleImageFromStock(id: string, stockImageUrl: string) {
   await requireAdmin();
-  await replaceArticleImage(id, stockImageUrl);
+  const stock = await prisma.stockPhoto.findFirst({
+    where: { imageUrl: stockImageUrl },
+    select: { attributionName: true, attributionUrl: true },
+  });
+  await replaceArticleImage(id, stockImageUrl, {
+    name: stock?.attributionName ?? null,
+    url: stock?.attributionUrl ?? null,
+  });
 }
 
 export type ImageActionState = { status: "idle" | "success" | "error"; message?: string };

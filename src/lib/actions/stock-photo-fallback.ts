@@ -10,7 +10,11 @@ async function assignStockPhoto(articleId: string, categoryId: string): Promise<
   await prisma.$transaction([
     prisma.article.update({
       where: { id: articleId },
-      data: { imageUrl: photo.imageUrl, imageAttributionName: null, imageAttributionUrl: null },
+      data: {
+        imageUrl: photo.imageUrl,
+        imageAttributionName: photo.attributionName,
+        imageAttributionUrl: photo.attributionUrl,
+      },
     }),
     prisma.stockPhoto.update({ where: { id: photo.id }, data: { lastUsedAt: new Date() } }),
   ]);
@@ -103,7 +107,14 @@ export async function backfillMissingCoverImages(): Promise<{ assigned: number; 
       const photo = pool[i % pool.length];
       usedPhotoIds.add(photo.id);
       writes.push(
-        prisma.article.update({ where: { id: article.id }, data: { imageUrl: photo.imageUrl } })
+        prisma.article.update({
+          where: { id: article.id },
+          data: {
+            imageUrl: photo.imageUrl,
+            imageAttributionName: photo.attributionName,
+            imageAttributionUrl: photo.attributionUrl,
+          },
+        })
       );
       assigned += 1;
     });
