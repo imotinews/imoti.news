@@ -12,6 +12,9 @@
 //   replaces: <article id>   (optional: retell an existing article; its text is
 //       replaced, it becomes a draft and keeps its address and publication date.
 //       The original comes from fetch-old.ts and inbox: is the article id.)
+//   image: <name>   (optional: one of the owner's own Plovdiv photos, by its
+//       name in drafts/snimki/katalog.json, e.g. plovdiv-obshtina-sgrada. Only
+//       those photos are accepted; without it the picture is chosen at publish.)
 //
 // Every saved draft keeps an evidence record: source, link, check results,
 // corrections and a copy of the original text as it was when it was read.
@@ -30,6 +33,20 @@ function findOriginal(id: string): string {
     if (existsSync(file)) return file;
   }
   throw new Error(`Няма запазен оригинал за ${id}.`);
+}
+
+// The owner's own Plovdiv photos sit in the stock pool without a section and
+// are stored as stock/plovdiv-<name>-<time>.jpg. Nothing else can be chosen.
+async function ownPlovdivPhoto(name: string): Promise<string> {
+  if (!/^plovdiv-[a-z0-9-]+$/.test(name)) throw new Error(`Непозната снимка: ${name}`);
+  const candidates = await prisma.stockPhoto.findMany({
+    where: { categoryId: null, imageUrl: { contains: `/stock/${name}-` } },
+    select: { imageUrl: true },
+  });
+  // Exact name only: "plovdiv-ploshtad-saedinenie" must not pick "...-panorama".
+  const photo = candidates.find((c) => new RegExp(`/stock/${name}-\\d+\\.jpg$`).test(c.imageUrl));
+  if (!photo) throw new Error(`Няма такава снимка в склада: ${name}`);
+  return photo.imageUrl;
 }
 
 async function save(file: string) {
@@ -69,6 +86,9 @@ async function save(file: string) {
     });
 
   const content = blocks.map((b) => b.trim()).filter(Boolean).join("\n");
+  const imageName = field("image");
+  const imageUrl = imageName ? await ownPlovdivPhoto(imageName) : undefined;
+  const imageData = imageUrl ? { imageUrl, imageAttributionName: null, imageAttributionUrl: null } : {};
 
   const replaces = field("replaces");
   if (replaces) {
@@ -97,6 +117,7 @@ async function save(file: string) {
           old.legacyContent ??
           JSON.stringify({ title: old.title, excerpt: old.excerpt, rewrittenContent: old.rewrittenContent }),
         evidence: evidenceFor(old.sourceName, old.originalUrl, new Date()),
+        ...imageData,
       },
     });
     console.log(`Преразказана (чернова): ${title}\n  https://imoti.news/admin/articles/${replaces}`);
@@ -137,10 +158,11 @@ async function save(file: string) {
       status: "draft",
       aiGenerated: true,
       evidence: evidenceFor(claim.source.name, claim.url, new Date()),
+      ...imageData,
     },
   });
   await prisma.scrapedUrl.update({ where: { id: inbox }, data: { status: "created", articleId: article.id } });
-  console.log(`Чернова: ${title}\n  https://imoti.news/admin/articles/${article.id}`);
+  console.log(`Чернова: ${title}${imageName ? ` (снимка: ${imageName})` : ""}\n  https://imoti.news/admin/articles/${article.id}`);
 }
 
 async function main() {
