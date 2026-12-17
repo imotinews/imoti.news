@@ -7,6 +7,12 @@
       "runtimeArgs": ["run", "dev", "--", "--port", "3001"],
       "port": 3001,
       "autoPort": false
+    },
+    {
+      "name": "drafts-static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "3010", "--bind", "127.0.0.1", "--directory", "drafts"],
+      "port": 3010
     }
   ]
 }

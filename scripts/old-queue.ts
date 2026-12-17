@@ -3,12 +3,13 @@
 //   npx tsx scripts/old-queue.ts                    show the next candidates
 //   npx tsx scripts/old-queue.ts skip <id> ...      never offer these again
 //
-// The ids come from drafts/skriti-stari.txt (the articles hidden at launch).
-// One is done once its evidence says Claude wrote it.
+// The ids come from drafts/skriti-stari.txt (the articles hidden at launch) and
+// drafts/okt-noem-za-preraskaz.txt (old-scraper drafts from Oct-Nov 2026 picked
+// for retelling). One is done once its evidence says Claude wrote it.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { prisma } from "../src/lib/prisma";
 
-const HIDDEN = "drafts/skriti-stari.txt";
+const HIDDEN = ["drafts/skriti-stari.txt", "drafts/okt-noem-za-preraskaz.txt"];
 const SKIPPED = "drafts/stari-propusnati.txt";
 const SHOWN = 20;
 const CATEGORY_ORDER = [
@@ -34,7 +35,7 @@ async function main() {
 
   const skipped = new Set(lines(SKIPPED));
   const articles = await prisma.article.findMany({
-    where: { id: { in: lines(HIDDEN).filter((id) => !skipped.has(id)) }, status: "draft" },
+    where: { id: { in: HIDDEN.flatMap(lines).filter((id) => !skipped.has(id)) }, status: "draft" },
     omit: { evidence: false },
     include: { category: true },
   });
