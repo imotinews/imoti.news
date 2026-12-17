@@ -45,15 +45,22 @@ function pctChange(now: number, before: number | null | undefined) {
 
 type Row = { district: string; propertyType: string; pricePerSqm: number | null; asOfDate: Date };
 
-// Latest week and the closest week 6-10 days before it, for one source.
-async function latestTwoWeeks(source: string, where: { district?: { in: string[] } | string; propertyType?: { in: string[] } | string }) {
-  const latest = await prisma.marketPriceStat.aggregate({ where: { source }, _max: { asOfDate: true } });
+// Latest week and the closest week 6-10 days before it, for one source and
+// one city. The city matters: other towns have districts with the same names
+// (Център), and their weeks may be collected on other days.
+async function latestTwoWeeks(
+  source: string,
+  where: { district?: { in: string[] } | string; propertyType?: { in: string[] } | string },
+  city = "Пловдив"
+) {
+  const latest = await prisma.marketPriceStat.aggregate({ where: { source, city }, _max: { asOfDate: true } });
   const last = latest._max.asOfDate;
   if (!last || Date.now() - last.getTime() > MAX_AGE_DAYS * DAY) return null;
 
   const rows: Row[] = await prisma.marketPriceStat.findMany({
     where: {
       source,
+      city,
       ...where,
       asOfDate: { gte: new Date(last.getTime() - 10 * DAY), lte: last },
     },
