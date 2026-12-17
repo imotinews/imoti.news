@@ -15,10 +15,11 @@ import type { ArticleCardData } from "@/components/articles/ArticleCard";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [latest, heroArticle, worldArticles, investmentArticles, designArticles, regulationArticles, financeArticles] =
+  const [latest, heroArticle, marketArticles, worldArticles, investmentArticles, designArticles, regulationArticles, financeArticles] =
     await Promise.all([
       getLatestPublished(30),
       getHeroArticle(),
+      getPublishedByCategorySlug("pazar-na-imoti"),
       getPublishedByCategorySlug("mezhdunarodni-pazari"),
       getPublishedByCategorySlug("investitsii"),
       getPublishedByCategorySlug("saveti-dizain"),
@@ -50,7 +51,14 @@ export default async function Home() {
     return picked;
   };
 
-  const lead = heroArticle ?? latest[0];
+  // The lead: the story chosen in the admin panel; otherwise the newest
+  // market story, if it is at most three days older than the newest story;
+  // otherwise simply the newest one.
+  const newestTime = latest[0].publishedAt?.getTime() ?? 0;
+  const freshMarket = marketArticles.find(
+    (row) => (row.publishedAt?.getTime() ?? 0) >= newestTime - 3 * 24 * 60 * 60 * 1000
+  );
+  const lead = heroArticle ?? freshMarket ?? latest[0];
   used.add(lead.slug);
   const [pictured] = take(latest, 1, (row) => Boolean(row.imageUrl));
 

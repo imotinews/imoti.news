@@ -27,8 +27,8 @@ function Item({ item }: { item: TickerItem }) {
 }
 
 // A slowly moving strip of prices, like a stock ticker. It stops while the
-// mouse is over it, and stands still for people who asked their device for
-// less motion (then it scrolls sideways by hand instead).
+// mouse is over it, and moves at half speed for people who asked their
+// device for less motion.
 export default async function MarketTicker() {
   const items = await getTickerItems();
   if (items.length === 0) return null;

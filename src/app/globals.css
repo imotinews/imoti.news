@@ -82,8 +82,8 @@ body {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+/* Owner's choice (17.12): the strip keeps moving even when the device asks
+   for less motion (a Mac with "Reduce motion" on), only much slower. */
 @media (prefers-reduced-motion: reduce) {
-  .ticker { overflow-x: auto; }
-  .ticker__track { animation: none; }
-  .ticker__run[aria-hidden="true"] { display: none; }
+  .ticker__track { animation-duration: 180s; }
 }
