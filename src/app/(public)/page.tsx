@@ -60,9 +60,9 @@ export default async function Home() {
   );
   const lead = heroArticle ?? freshMarket ?? latest[0];
   used.add(lead.slug);
-  const heroRow = take(latest, 3, (row) => Boolean(row.imageUrl));
-  const latestList = take(latest, 5);
-  const newsRow = take(latest, 4, (row) => Boolean(row.imageUrl));
+  const latestList = take(latest, 4);
+  const heroRow = take(latest, 4, (row) => Boolean(row.imageUrl));
+  const textList = take(latest, 8);
   const investmentCards = take(investmentArticles, 4);
   const worldCards = take(worldArticles, 4);
   const designCards = take(designArticles, 4);
@@ -78,11 +78,10 @@ export default async function Home() {
       <HeroSection
         lead={toCard(lead)}
         leadExtra={<PlovdivThisWeek />}
-        row={heroRow.map(toCard)}
         latest={latestList.map(toCard)}
+        row={heroRow.map(toCard)}
+        textList={textList.map(toCard)}
       />
-
-      <ArticleGrid title="Новини" viewAllHref="/kategoriya/pazar-na-imoti" articles={newsRow.map(toCard)} showExcerpt />
 
       {isMarketDataFresh() && (
       <section className="pb-10">
