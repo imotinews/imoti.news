@@ -261,7 +261,8 @@ async function collectNews() {
 async function collectPrices() {
   // Each site on its own clock: one that failed (blocked, page changed) is
   // tried again on the next run instead of waiting a whole week.
-  const latest = await prisma.marketPriceStat.groupBy({ by: ["source"], _max: { asOfDate: true } });
+  // Plovdiv sets the week: the other cities are collected in the same run.
+  const latest = await prisma.marketPriceStat.groupBy({ by: ["source"], where: { city: "Пловдив" }, _max: { asOfDate: true } });
   const lastBySource = new Map(latest.map((row) => [row.source, row._max.asOfDate]));
   const due = PRICE_SOURCES.filter((source) => {
     const last = lastBySource.get(source);
@@ -274,6 +275,7 @@ async function collectPrices() {
   for (const result of await runPriceStatsScrape(due)) {
     console.log(`Цени ${result.source}: ${result.error ? `ГРЕШКА ${result.error}` : `${result.rowsSaved} реда`}`);
     if (!result.error && result.rowsSaved === 0) console.log(`  ВНИМАНИЕ: ${result.source} не върна нищо.`);
+    if (!result.error) for (const cityError of result.cityErrors ?? []) console.log(`  без данни: ${cityError}`);
   }
 }
 

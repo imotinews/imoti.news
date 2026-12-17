@@ -1,17 +1,17 @@
 import { JSDOM } from "jsdom";
 import { parseBgNumber } from "../parse-helpers";
 import type { RawPriceRow } from "../types";
+import { PLOVDIV, type PriceCity } from "../cities";
 
 const USER_AGENT = "imoti.news scraper (+https://imoti.news)";
-const URL = "https://www.imot.bg/sredni-ceni/prodazhbi-plovdiv";
 
 // Table layout confirmed by direct inspection: one row per district, 8 cells
 // -- [district, price1, ppsqm1, price2, ppsqm2, price3, ppsqm3, ppsqmOverall].
 const PAIRED_TYPES = ["Едностаен", "Двустаен", "Тристаен"];
 
-export async function scrapeImotBg(): Promise<RawPriceRow[]> {
-  const res = await fetch(URL, { headers: { "User-Agent": USER_AGENT } });
-  if (!res.ok) throw new Error(`imot.bg: HTTP ${res.status}`);
+export async function scrapeImotBg(city: PriceCity = PLOVDIV): Promise<RawPriceRow[]> {
+  const res = await fetch(`https://www.imot.bg/${city.imotBg}`, { headers: { "User-Agent": USER_AGENT }, redirect: "manual" });
+  if (!res.ok) throw new Error(`imot.bg ${city.name}: HTTP ${res.status}`);
 
   // imot.bg serves windows-1251 with no charset in the HTTP header; res.text()
   // assumes UTF-8 and silently turned every Cyrillic district name into
@@ -19,7 +19,7 @@ export async function scrapeImotBg(): Promise<RawPriceRow[]> {
   const html = new TextDecoder("windows-1251").decode(await res.arrayBuffer());
   const dom = new JSDOM(html);
   const table = dom.window.document.querySelector("table.sredni-ceni-2025") as HTMLTableElement | null;
-  if (!table) throw new Error("imot.bg: price table not found (page layout may have changed)");
+  if (!table) throw new Error(`imot.bg ${city.name}: price table not found (page layout may have changed)`);
 
   const rows: RawPriceRow[] = [];
 

@@ -1,13 +1,14 @@
 import { JSDOM } from "jsdom";
 import { parseBgNumber } from "../parse-helpers";
 import type { RawPriceRow } from "../types";
-import { ALO_CITY_WIDE } from "../constants";
+import { ALO_CITY_WIDE, cityWideName } from "../constants";
+import { PLOVDIV, type PriceCity } from "../cities";
 
 export { ALO_CITY_WIDE };
 
 const USER_AGENT = "imoti.news scraper (+https://imoti.news)";
-// region_id=16 / location_ids=3333 is Plovdiv on alo.bg's own site.
-const URL = "https://www.alo.bg/sredni_ceni/imoti-prodajbi/apartamenti-stai/?region_id=16&location_ids=3333";
+// region_id / location_ids are alo.bg's own numbers for a city (cities.ts).
+const BASE_URL = "https://www.alo.bg/sredni_ceni/imoti-prodajbi/apartamenti-stai/";
 
 // Layout since late October 2026: one <tr data-id> per district in the
 // table body, the district name in data-sort-name, and one
@@ -22,15 +23,14 @@ const TYPE_NAMES: Record<string, string> = {
   "35": "Ателие/Студио",
 };
 
-export async function scrapeAloBg(): Promise<RawPriceRow[]> {
-  const res = await fetch(URL, { headers: { "User-Agent": USER_AGENT } });
-  if (!res.ok) throw new Error(`alo.bg: HTTP ${res.status}`);
+export async function scrapeAloBg(city: PriceCity = PLOVDIV): Promise<RawPriceRow[]> {
+  const url = `${BASE_URL}?region_id=${city.alo.region}&location_ids=${city.alo.location}`;
+  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+  if (!res.ok) throw new Error(`alo.bg ${city.name}: HTTP ${res.status}`);
 
   const html = await res.text();
   const dom = new JSDOM(html);
   const dataRows = dom.window.document.querySelectorAll("tbody tr[data-id][data-sort-name]") as unknown as HTMLElement[];
-  if (dataRows.length === 0) throw new Error("alo.bg: no district rows found (page layout may have changed)");
-
   const rows: RawPriceRow[] = [];
 
   for (const row of Array.from(dataRows)) {
@@ -49,7 +49,12 @@ export async function scrapeAloBg(): Promise<RawPriceRow[]> {
     }
   }
 
-  rows.push(...readCityWide(dom.window.document));
+  const cityWide = readCityWide(dom.window.document, cityWideName(city.name));
+  // A small town may have no district table, only the whole-town figures.
+  if (dataRows.length === 0 && cityWide.length === 0) {
+    throw new Error(`alo.bg ${city.name}: no prices found (page layout may have changed)`);
+  }
+  rows.push(...cityWide);
 
   return rows;
 }
@@ -67,7 +72,7 @@ const CITY_WIDE_TYPES: Record<string, string> = {
   "Ателие/Студио": "Ателие/Студио",
 };
 
-function readCityWide(document: Document): RawPriceRow[] {
+function readCityWide(document: Document, district: string = ALO_CITY_WIDE): RawPriceRow[] {
   const rows: RawPriceRow[] = [];
   const seen = new Set<string>();
   for (const block of Array.from(document.querySelectorAll(".sc2-num"))) {
@@ -79,7 +84,7 @@ function readCityWide(document: Document): RawPriceRow[] {
     const propertyType = CITY_WIDE_TYPES[typeKey];
     if (!propertyType || !pricePerSqm || seen.has(propertyType)) continue;
     seen.add(propertyType);
-    rows.push({ district: ALO_CITY_WIDE, propertyType, price: null, pricePerSqm, listingCount: null });
+    rows.push({ district, propertyType, price: null, pricePerSqm, listingCount: null });
   }
   return rows;
 }
