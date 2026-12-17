@@ -151,6 +151,11 @@ model Article {
   // Where the picture was taken from and when (only for the admin, not shown).
   imageSourceUrl         String?    @map("image_source_url")
   imageTakenAt           DateTime?  @map("image_taken_at")
+  // A number written over the picture, e.g. "+15,5%" / "цени на жилищата за
+  // година" / "Евростат". Only figures that appear in the story itself.
+  imageStatValue         String?    @map("image_stat_value")
+  imageStatLabel         String?    @map("image_stat_label")
+  imageStatSource        String?    @map("image_stat_source")
   rewrittenContent  String        @map("rewritten_content")
   originalUrl       String        @map("original_url")
   sourceName        String        @map("source_name")

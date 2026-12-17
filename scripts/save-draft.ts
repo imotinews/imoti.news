@@ -15,6 +15,9 @@
 //   image: <name>   (optional: one of the owner's own Plovdiv photos, by its
 //       name in drafts/snimki/katalog.json, e.g. plovdiv-obshtina-sgrada. Only
 //       those photos are accepted; without it the picture is chosen at publish.)
+//   stat: <number> | <what it is> | <source>   (optional: a figure written over
+//       the picture, e.g. "+15,5% | цени на жилищата за година | Евростат".
+//       The number must appear in the text, or the draft is not saved.)
 //
 // Every saved draft keeps an evidence record: source, link, check results,
 // corrections and a copy of the original text as it was when it was read.
@@ -88,7 +91,18 @@ async function save(file: string) {
   const content = blocks.map((b) => b.trim()).filter(Boolean).join("\n");
   const imageName = field("image");
   const imageUrl = imageName ? await ownPlovdivPhoto(imageName) : undefined;
-  const imageData = imageUrl ? { imageUrl, imageAttributionName: null, imageAttributionUrl: null } : {};
+  const statParts = field("stat").split("|").map((part) => part.trim());
+  const statData = statParts[0]
+    ? { imageStatValue: statParts[0].slice(0, 16), imageStatLabel: statParts[1]?.slice(0, 60) || null, imageStatSource: statParts[2]?.slice(0, 40) || null }
+    : {};
+  const statDigits = (statParts[0] ?? "").replace(/[^\d,.]/g, "").replace(/^[.,]+|[.,]+$/g, "");
+  if (statDigits && !`${title} ${content}`.includes(statDigits)) {
+    throw new Error(`stat: числото ${statDigits} го няма в текста`);
+  }
+  const imageData = {
+    ...(imageUrl ? { imageUrl, imageAttributionName: null, imageAttributionUrl: null } : {}),
+    ...statData,
+  };
 
   const replaces = field("replaces");
   if (replaces) {

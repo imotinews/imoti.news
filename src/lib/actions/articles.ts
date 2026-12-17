@@ -220,6 +220,33 @@ export async function updateArticleImageCredit(id: string, formData: FormData) {
   revalidatePath("/");
 }
 
+// The figure written over the picture. Only a number that is in the story
+// itself; the value must appear in the text, so nothing is made up.
+export async function updateArticleImageStat(id: string, formData: FormData) {
+  await requireAdmin();
+  const text = (name: string, max: number) => String(formData.get(name) ?? "").trim().slice(0, max) || null;
+  const value = text("statValue", 16);
+  if (value) {
+    const article = await prisma.article.findUnique({ where: { id }, select: { rewrittenContent: true, title: true } });
+    const digits = value.replace(/[^\d,.]/g, "").replace(/^[.,]+|[.,]+$/g, "");
+    const body = `${article?.title ?? ""} ${article?.rewrittenContent ?? ""}`;
+    if (digits && !body.includes(digits)) {
+      throw new Error(`Числото ${digits} го няма в текста на новината.`);
+    }
+  }
+  await prisma.article.update({
+    where: { id },
+    data: {
+      imageStatValue: value,
+      imageStatLabel: value ? text("statLabel", 60) : null,
+      imageStatSource: value ? text("statSource", 40) : null,
+    },
+  });
+  revalidatePath(`/admin/articles/${id}`);
+  revalidatePath("/statia/[slug]", "page");
+  revalidatePath("/");
+}
+
 export type ImageActionState = { status: "idle" | "success" | "error"; message?: string };
 
 // The file itself is uploaded directly from the browser to Blob storage

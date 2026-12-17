@@ -60,7 +60,7 @@ export default async function Home() {
   );
   const lead = heroArticle ?? freshMarket ?? latest[0];
   used.add(lead.slug);
-  const latestList = take(latest, 3);
+  const latestList = take(latest, 2);
   const heroRow = take(latest, 4, (row) => Boolean(row.imageUrl));
   const textList = take(latest, 8);
   const investmentCards = take(investmentArticles, 4);
@@ -76,7 +76,7 @@ export default async function Home() {
   return (
     <>
       <HeroSection
-        lead={toCard(lead)}
+        lead={{ ...toCard(lead), imageStatValue: lead.imageStatValue, imageStatLabel: lead.imageStatLabel, imageStatSource: lead.imageStatSource }}
         leadExtra={<PlovdivThisWeek />}
         latest={latestList.map(toCard)}
         row={heroRow.map(toCard)}

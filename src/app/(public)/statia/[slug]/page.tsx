@@ -5,6 +5,7 @@ import Container from "@/components/layout/Container";
 import AdSlotContainer from "@/components/ads/AdSlotContainer";
 import NewsletterForm from "@/components/layout/NewsletterForm";
 import ArticleImage from "@/components/articles/ArticleImage";
+import ImageStat from "@/components/articles/ImageStat";
 import ArticleCard from "@/components/articles/ArticleCard";
 import { getLatestPublished, getPublishedBySlug } from "@/lib/queries";
 import { prisma } from "@/lib/prisma";
@@ -138,6 +139,7 @@ export default async function ArticlePage({
             <figure className="mt-6">
               <div className="relative aspect-[16/9] w-full overflow-hidden">
                 <ArticleImage src={article.imageUrl} alt={article.title} sizes="(min-width: 1024px) 66vw, 100vw" />
+                <ImageStat stat={article} size="lg" />
               </div>
               {article.imageAttributionName && (
                 <figcaption className="mt-2 text-sm text-muted-foreground">

@@ -70,6 +70,7 @@ export default async function EditArticlePage({
                 source: article.imageAttributionSource,
               }}
               takenFrom={{ url: article.imageSourceUrl, at: article.imageTakenAt }}
+              stat={{ value: article.imageStatValue, label: article.imageStatLabel, source: article.imageStatSource }}
             />
           </div>
 

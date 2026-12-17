@@ -23,7 +23,7 @@ export default async function PlovdivThisWeek() {
   const shown = SHOWN_DISTRICTS.flatMap((name) => districts.filter((d) => d.district === name));
 
   return (
-    <div className="border-t border-foreground/60 px-1 pt-3">
+    <div className="border-t border-foreground/60 pt-3">
       <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Пловдив тази седмица</p>
       <div className="mt-1.5 flex items-baseline gap-2">
         <b className="font-serif text-[22px] font-semibold leading-none">{perSqm(city.all.value)}</b>
@@ -31,7 +31,7 @@ export default async function PlovdivThisWeek() {
       </div>
       <p className="mt-1 text-xs text-muted-foreground">средна цена на кв. м, всички апартаменти</p>
 
-      <dl className="mt-3 divide-y divide-border border-t border-border text-[13px]">
+      <dl className="mt-2 divide-y divide-border border-t border-border text-[13px]">
         {city.twoRoom && (
           <div className="flex items-center justify-between py-1">
             <dt>Двустайни</dt>
@@ -49,11 +49,10 @@ export default async function PlovdivThisWeek() {
           </div>
         )}
       </dl>
-      <p className="mt-1 text-[11px] text-muted-foreground">По обявите в alo.bg</p>
 
       {shown.length > 0 && (
         <>
-          <dl className="mt-3 divide-y divide-border border-t border-border text-[13px]">
+          <dl className="divide-y divide-border border-t border-border text-[13px]">
             {shown.map((d) => (
               <div key={d.district} className="flex items-center justify-between py-1">
                 <dt>{d.district}</dt>
@@ -63,7 +62,7 @@ export default async function PlovdivThisWeek() {
               </div>
             ))}
           </dl>
-          <p className="mt-1 text-[11px] text-muted-foreground">По квартали, по обявите в imot.bg</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Общо: по обявите в alo.bg; квартали: imot.bg</p>
         </>
       )}
     </div>

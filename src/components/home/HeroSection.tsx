@@ -3,11 +3,13 @@ import Container from "@/components/layout/Container";
 import ArticleImage from "@/components/articles/ArticleImage";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
 import { formatArticleDate } from "@/lib/article-helpers";
+import ImageStat, { type ImageStatData } from "@/components/articles/ImageStat";
 
-// Top of the home page (variant 5, chosen 17.12): one row with the lead's
-// text, its small picture, the latest headlines by date and "Plovdiv this
-// week"; under it four small pictured stories and eight headlines in text.
-// Pictures stay small so the page reads as news, not as a magazine.
+// Top of the home page (variant 5, chosen 17.12; tightened the same evening):
+// one even row with the lead's headline, its picture (with a figure from the
+// story written over it, when there is one), the two latest headlines and
+// "Plovdiv this week". The row is as tall as the headline, so nothing leaves
+// a gap. Under it four small pictured stories and eight headlines in text.
 export default function HeroSection({
   lead,
   leadExtra,
@@ -15,7 +17,7 @@ export default function HeroSection({
   row = [],
   textList = [],
 }: {
-  lead: ArticleCardData;
+  lead: ArticleCardData & ImageStatData;
   leadExtra?: React.ReactNode;
   latest: ArticleCardData[];
   row?: ArticleCardData[];
@@ -30,35 +32,36 @@ export default function HeroSection({
         <div
           className={`grid gap-6 border-b-2 border-foreground pb-6 md:grid-cols-2 lg:gap-0 ${
             leadHasImage
-              ? "lg:grid-cols-[minmax(0,1.4fr)_240px_minmax(0,1fr)_290px]"
-              : "lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_290px]"
+              ? "lg:grid-cols-[minmax(0,1.15fr)_300px_minmax(0,1fr)_270px]"
+              : "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_270px]"
           }`}
         >
           <Link
             href={`/statia/${lead.slug}`}
             className={`group md:col-span-2 ${
-              leadHasImage ? "grid gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:contents" : "lg:col-span-1 lg:pr-6"
+              leadHasImage ? "grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:contents" : "lg:col-span-1 lg:pr-6"
             }`}
           >
             <div className={leadHasImage ? "lg:pr-6" : ""}>
               {lead.category && (
                 <span className="text-[15px] font-bold leading-none text-primary">{lead.category.name}</span>
               )}
-              <h1 className="mt-2.5 font-serif text-[28px] font-bold leading-[1.13] tracking-[-0.01em] group-hover:text-primary sm:text-[32px]">
+              <h1 className="mt-2.5 font-serif text-[27px] font-bold leading-[1.15] tracking-[-0.01em] group-hover:text-primary sm:text-[28px]">
                 {lead.title}
               </h1>
               {lead.excerpt && (
-                <p className="mt-3 line-clamp-5 text-[17px] leading-relaxed text-[#3d3833] lg:line-clamp-[9]">{lead.excerpt}</p>
+                <p className="mt-3 line-clamp-4 text-[17px] leading-relaxed text-[#3d3833] lg:hidden">{lead.excerpt}</p>
               )}
               {leadDate && <p className="mt-3 text-sm text-muted-foreground">{leadDate}</p>}
             </div>
             {leadHasImage && (
-              <div className="relative aspect-[16/9] self-start overflow-hidden md:aspect-[4/3] lg:mr-6">
+              <div className="relative aspect-[16/9] overflow-hidden md:aspect-[4/3] lg:mr-5 lg:aspect-auto lg:min-h-[210px]">
                 <ArticleImage
                   src={lead.imageUrl}
                   alt={lead.title}
-                  sizes="(min-width: 1024px) 240px, (min-width: 768px) 40vw, 100vw"
+                  sizes="(min-width: 1024px) 300px, (min-width: 768px) 40vw, 100vw"
                 />
+                <ImageStat stat={lead} />
               </div>
             )}
           </Link>
@@ -69,7 +72,9 @@ export default function HeroSection({
               {latest.map((article) => (
                 <Link key={article.slug} href={`/statia/${article.slug}`} className="group block py-2.5">
                   <span className="block text-[13px] font-bold text-muted-foreground">
-                    {formatArticleDate(article.publishedAt)}
+                    {article.category?.name}
+                    {article.category && " · "}
+                    <span className="font-normal">{formatArticleDate(article.publishedAt)}</span>
                   </span>
                   <h3 className="mt-0.5 font-serif text-base font-semibold leading-snug group-hover:text-primary">
                     {article.title}
