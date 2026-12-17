@@ -153,9 +153,9 @@ model Article {
   imageTakenAt           DateTime?  @map("image_taken_at")
   // A number written over the picture, e.g. "+15,5%" / "цени на жилищата за
   // година" / "Евростат". Only figures that appear in the story itself.
-  imageStatValue         String?    @map("image_stat_value")
-  imageStatLabel         String?    @map("image_stat_label")
-  imageStatSource        String?    @map("image_stat_source")
+  // Up to 3 figures from the story over its picture: [{value, label, source}].
+  // (The old image_stat_* columns stay in the database, unused.)
+  imageStats             Json?      @map("image_stats")
   rewrittenContent  String        @map("rewritten_content")
   originalUrl       String        @map("original_url")
   sourceName        String        @map("source_name")

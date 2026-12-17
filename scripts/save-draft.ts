@@ -17,11 +17,13 @@
 //       those photos are accepted; without it the picture is chosen at publish.)
 //   stat: <number> | <what it is> | <source>   (optional: a figure written over
 //       the picture, e.g. "+15,5% | цени на жилищата за година | Евростат".
-//       The number must appear in the text, or the draft is not saved.)
+//       Up to three such lines. Each number must appear in the text, or the
+//       draft is not saved.)
 //
 // Every saved draft keeps an evidence record: source, link, check results,
 // corrections and a copy of the original text as it was when it was read.
 import { execFileSync } from "node:child_process";
+import { makeImageStat, statMissingFromText, MAX_IMAGE_STATS, type ImageStat } from "../src/lib/image-stats";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { prisma } from "../src/lib/prisma";
@@ -91,14 +93,17 @@ async function save(file: string) {
   const content = blocks.map((b) => b.trim()).filter(Boolean).join("\n");
   const imageName = field("image");
   const imageUrl = imageName ? await ownPlovdivPhoto(imageName) : undefined;
-  const statParts = field("stat").split("|").map((part) => part.trim());
-  const statData = statParts[0]
-    ? { imageStatValue: statParts[0].slice(0, 16), imageStatLabel: statParts[1]?.slice(0, 60) || null, imageStatSource: statParts[2]?.slice(0, 40) || null }
-    : {};
-  const statDigits = (statParts[0] ?? "").replace(/[^\d,.]/g, "").replace(/^[.,]+|[.,]+$/g, "");
-  if (statDigits && !`${title} ${content}`.includes(statDigits)) {
-    throw new Error(`stat: числото ${statDigits} го няма в текста`);
-  }
+  // Up to three "stat: number | what | source" lines; every number must be in the text.
+  const stats = [...head.matchAll(/^stat:\s*(.+)$/gm)]
+    .map((m) => {
+      const [value, label, source] = m[1].split("|").map((part) => part.trim());
+      return makeImageStat(value, label, source);
+    })
+    .filter((stat): stat is ImageStat => stat !== null)
+    .slice(0, MAX_IMAGE_STATS);
+  const missingStat = statMissingFromText(stats, `${title} ${content}`);
+  if (missingStat) throw new Error(`stat: числото ${missingStat} го няма в текста`);
+  const statData = stats.length > 0 ? { imageStats: stats } : {};
   const imageData = {
     ...(imageUrl ? { imageUrl, imageAttributionName: null, imageAttributionUrl: null } : {}),
     ...statData,

@@ -5,7 +5,8 @@ import Container from "@/components/layout/Container";
 import AdSlotContainer from "@/components/ads/AdSlotContainer";
 import NewsletterForm from "@/components/layout/NewsletterForm";
 import ArticleImage from "@/components/articles/ArticleImage";
-import ImageStat from "@/components/articles/ImageStat";
+import ImageStats from "@/components/articles/ImageStat";
+import { parseImageStats } from "@/lib/image-stats";
 import ArticleCard from "@/components/articles/ArticleCard";
 import { getLatestPublished, getPublishedBySlug } from "@/lib/queries";
 import { prisma } from "@/lib/prisma";
@@ -77,6 +78,7 @@ export default async function ArticlePage({
   const firstHalf = blocks.slice(0, Math.ceil(blocks.length / 2));
   const secondHalf = blocks.slice(Math.ceil(blocks.length / 2));
   const articleUrl = siteUrl(`/statia/${article.slug}`);
+  const stats = parseImageStats(article.imageStats);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -139,8 +141,17 @@ export default async function ArticlePage({
             <figure className="mt-6">
               <div className="relative aspect-[16/9] w-full overflow-hidden">
                 <ArticleImage src={article.imageUrl} alt={article.title} sizes="(min-width: 1024px) 66vw, 100vw" />
-                <ImageStat stat={article} size="lg" />
+                {stats.length > 0 && (
+                  <div className="absolute inset-0 hidden flex-col justify-end bg-gradient-to-t from-[rgba(14,18,24,0.9)] via-[rgba(14,18,24,0.45)] via-45% to-transparent px-[30px] pb-7 sm:flex">
+                    <ImageStats stats={stats} size="lg" />
+                  </div>
+                )}
               </div>
+              {stats.length > 0 && (
+                <div className="sm:hidden">
+                  <ImageStats stats={stats} layout="band" />
+                </div>
+              )}
               {article.imageAttributionName && (
                 <figcaption className="mt-2 text-sm text-muted-foreground">
                   Снимка:{" "}

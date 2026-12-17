@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { parseImageStats } from "@/lib/image-stats";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import ArticleImagePanel from "@/components/admin/ArticleImagePanel";
@@ -173,7 +174,7 @@ export default async function ArticlePreviewPage({
                 source: article.imageAttributionSource,
               }}
               takenFrom={{ url: article.imageSourceUrl, at: article.imageTakenAt }}
-              stat={{ value: article.imageStatValue, label: article.imageStatLabel, source: article.imageStatSource }}
+              stats={parseImageStats(article.imageStats)}
             />
           </div>
 

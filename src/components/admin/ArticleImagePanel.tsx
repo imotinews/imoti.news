@@ -8,10 +8,11 @@ import {
   removeArticleImage,
   setArticleImageFromStock,
   updateArticleImageCredit,
-  updateArticleImageStat,
+  updateArticleImageStats,
   type ImageActionState,
 } from "@/lib/actions/articles";
 import BlobUploadInput from "@/components/admin/BlobUploadInput";
+import type { ImageStat } from "@/lib/image-stats";
 
 const initialState: ImageActionState = { status: "idle" };
 
@@ -21,14 +22,14 @@ export default function ArticleImagePanel({
   stockPhotos = [],
   credit = { name: null, url: null, source: null },
   takenFrom = { url: null, at: null },
-  stat = { value: null, label: null, source: null },
+  stats = [],
 }: {
   articleId: string;
   imageUrl: string | null;
   stockPhotos?: { id: string; imageUrl: string }[];
   credit?: { name: string | null; url: string | null; source: string | null };
   takenFrom?: { url: string | null; at: Date | null };
-  stat?: { value: string | null; label: string | null; source: string | null };
+  stats?: ImageStat[];
 }) {
   const creditInput =
     "mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none";
@@ -80,21 +81,26 @@ export default function ArticleImagePanel({
             </button>
           </form>
 
-          {/* A figure from the story over the picture, e.g. "+15,5%". */}
+          {/* Up to three figures from the story over the picture, e.g. "+15,5%". */}
           <form
-            key={`${stat.value}|${stat.label}|${stat.source}`}
-            action={async (formData) => { await updateArticleImageStat(articleId, formData); }}
+            key={JSON.stringify(stats)}
+            action={async (formData) => { await updateArticleImageStats(articleId, formData); }}
             className="mt-3 space-y-2 border-t border-border pt-3"
           >
-            <p className="text-xs font-medium text-foreground">Число върху снимката (по желание)</p>
-            <input name="statValue" defaultValue={stat.value ?? ""} placeholder="Число, напр. +15,5% или 1518 €/м²" className={creditInput} />
-            <input name="statLabel" defaultValue={stat.label ?? ""} placeholder="Какво е, напр. цени на жилищата за година" className={creditInput} />
-            <input name="statSource" defaultValue={stat.source ?? ""} placeholder="Източник, напр. Евростат" className={creditInput} />
+            <p className="text-xs font-medium text-foreground">Числа върху снимката (по желание, до 3)</p>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="space-y-1 rounded-md bg-muted/40 p-2">
+                <p className="text-[11px] font-medium text-muted-foreground">Число {i + 1}</p>
+                <input name={`stat${i + 1}Value`} defaultValue={stats[i]?.value ?? ""} placeholder="Число, напр. +15,5% или 1518 €/м²" className={creditInput} />
+                <input name={`stat${i + 1}Label`} defaultValue={stats[i]?.label ?? ""} placeholder="Какво е, напр. цени на жилищата за година" className={creditInput} />
+                <input name={`stat${i + 1}Source`} defaultValue={stats[i]?.source ?? ""} placeholder="Източник, напр. Евростат или imoti.news по alo.bg" className={creditInput} />
+              </div>
+            ))}
             <p className="text-[11px] leading-snug text-muted-foreground">
-              Само число, което го има в текста на новината. Празно = снимката е без число.
+              Само числа, които ги има в текста на новината. Празно = без число. Излизат в началото на сайта, ако новината е водеща, и в самата статия.
             </p>
             <button type="submit" className="w-full rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted">
-              Запази числото
+              Запази числата
             </button>
           </form>
         </div>

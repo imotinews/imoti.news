@@ -11,6 +11,7 @@ import { getLatestPublished, getHeroArticle, getPublishedByCategorySlug } from "
 import { estimateReadMinutes, formatArticleDate } from "@/lib/article-helpers";
 import { MARKET_DATA, formatEuro, isMarketDataFresh } from "@/lib/market-data";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
+import { parseImageStats } from "@/lib/image-stats";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +77,7 @@ export default async function Home() {
   return (
     <>
       <HeroSection
-        lead={{ ...toCard(lead), imageStatValue: lead.imageStatValue, imageStatLabel: lead.imageStatLabel, imageStatSource: lead.imageStatSource }}
+        lead={{ ...toCard(lead), imageStats: parseImageStats(lead.imageStats) }}
         leadExtra={<PlovdivThisWeek />}
         latest={latestList.map(toCard)}
         row={heroRow.map(toCard)}

@@ -3,13 +3,14 @@ import Container from "@/components/layout/Container";
 import ArticleImage from "@/components/articles/ArticleImage";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
 import { formatArticleDate } from "@/lib/article-helpers";
-import ImageStat, { type ImageStatData } from "@/components/articles/ImageStat";
+import ImageStats from "@/components/articles/ImageStat";
+import type { ImageStat } from "@/lib/image-stats";
+import { isAiIllustration } from "@/lib/images/ai-illustration";
 
-// Top of the home page (variant 5, chosen 17.12; tightened the same evening):
-// one even row with the lead's headline, its picture (with a figure from the
-// story written over it, when there is one), the two latest headlines and
-// "Plovdiv this week". The row is as tall as the headline, so nothing leaves
-// a gap. Under it four small pictured stories and eight headlines in text.
+// Top of the home page: one even row with the lead (its picture with the
+// headline and up to three figures in it), the two latest headlines and
+// "Plovdiv this week". The picture takes the height of the other two, so
+// nothing leaves a gap. Under it four small pictured stories and eight headlines in text.
 export default function HeroSection({
   lead,
   leadExtra,
@@ -17,7 +18,7 @@ export default function HeroSection({
   row = [],
   textList = [],
 }: {
-  lead: ArticleCardData & ImageStatData;
+  lead: ArticleCardData & { imageStats?: ImageStat[] };
   leadExtra?: React.ReactNode;
   latest: ArticleCardData[];
   row?: ArticleCardData[];
@@ -25,6 +26,8 @@ export default function HeroSection({
 }) {
   const leadDate = formatArticleDate(lead.publishedAt);
   const leadHasImage = Boolean(lead.imageUrl);
+  const stats = lead.imageStats ?? [];
+  const aiImage = lead.imageUrl ? isAiIllustration(lead.imageUrl) : false;
 
   return (
     <section className="pb-8 pt-6 sm:pt-7">
@@ -32,17 +35,53 @@ export default function HeroSection({
         <div
           className={`grid gap-6 border-b-2 border-foreground pb-6 md:grid-cols-2 lg:gap-0 ${
             leadHasImage
-              ? "lg:grid-cols-[minmax(0,1.15fr)_300px_minmax(0,1fr)_270px]"
+              ? "lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_270px]"
               : "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_270px]"
           }`}
         >
-          <Link
-            href={`/statia/${lead.slug}`}
-            className={`group md:col-span-2 ${
-              leadHasImage ? "grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:contents" : "lg:col-span-1 lg:pr-6"
-            }`}
-          >
-            <div className={leadHasImage ? "lg:pr-6" : ""}>
+          {leadHasImage ? (
+            // Variant A (chosen 18.12): on a computer the headline sits in the
+            // picture and up to three figures run along its bottom; the
+            // picture is exactly as tall as the two columns beside it. On a
+            // phone: picture, the figures on a dark band, then the headline.
+            <Link
+              href={`/statia/${lead.slug}`}
+              className="group relative block md:col-span-2 lg:col-span-1 lg:mr-6 lg:min-h-[250px]"
+            >
+              <div className="relative aspect-[16/9] overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto">
+                <ArticleImage
+                  src={lead.imageUrl}
+                  alt={lead.title}
+                  sizes="(min-width: 1024px) 620px, 100vw"
+                />
+                <div className="absolute inset-0 hidden bg-[linear-gradient(180deg,rgba(14,18,24,0.82)_0%,rgba(14,18,24,0.25)_38%,rgba(14,18,24,0.25)_52%,rgba(14,18,24,0.9)_100%)] lg:block" />
+                <div className="absolute inset-x-[18px] bottom-4 hidden lg:block">
+                  <ImageStats stats={stats} />
+                </div>
+                {aiImage && (
+                  <span className="absolute bottom-1 right-2 text-[9px] text-white/60">илюстрация: ИИ</span>
+                )}
+              </div>
+              <div className="lg:hidden">
+                <ImageStats stats={stats} layout="band" />
+              </div>
+              <div className="mt-4 lg:absolute lg:inset-x-0 lg:top-0 lg:mt-0 lg:px-[18px] lg:pt-4 lg:text-white">
+                <h1 className="font-serif text-[27px] font-bold leading-[1.15] tracking-[-0.01em] group-hover:text-primary sm:text-[28px] lg:max-w-[92%] lg:text-[23px] lg:leading-[1.16] lg:group-hover:text-white lg:group-hover:underline">
+                  {lead.title}
+                </h1>
+                {lead.excerpt && (
+                  <p className="mt-3 line-clamp-4 text-[17px] leading-relaxed text-[#3d3833] lg:hidden">{lead.excerpt}</p>
+                )}
+                <p className="mt-3 text-sm text-muted-foreground lg:mt-1.5 lg:text-xs lg:text-white/85">
+                  {lead.category && (
+                    <b className="font-bold text-primary lg:font-normal lg:text-white/85">{lead.category.name} · </b>
+                  )}
+                  {leadDate}
+                </p>
+              </div>
+            </Link>
+          ) : (
+            <Link href={`/statia/${lead.slug}`} className="group md:col-span-2 lg:col-span-1 lg:pr-6">
               {lead.category && (
                 <span className="text-[15px] font-bold leading-none text-primary">{lead.category.name}</span>
               )}
@@ -50,21 +89,11 @@ export default function HeroSection({
                 {lead.title}
               </h1>
               {lead.excerpt && (
-                <p className="mt-3 line-clamp-4 text-[17px] leading-relaxed text-[#3d3833] lg:hidden">{lead.excerpt}</p>
+                <p className="mt-3 line-clamp-4 text-[17px] leading-relaxed text-[#3d3833]">{lead.excerpt}</p>
               )}
               {leadDate && <p className="mt-3 text-sm text-muted-foreground">{leadDate}</p>}
-            </div>
-            {leadHasImage && (
-              <div className="relative aspect-[16/9] overflow-hidden md:aspect-[4/3] lg:mr-5 lg:aspect-auto lg:min-h-[210px]">
-                <ArticleImage
-                  src={lead.imageUrl}
-                  alt={lead.title}
-                  sizes="(min-width: 1024px) 300px, (min-width: 768px) 40vw, 100vw"
-                />
-                <ImageStat stat={lead} />
-              </div>
-            )}
-          </Link>
+            </Link>
+          )}
 
           <div className="lg:border-l lg:border-r lg:border-border lg:px-5">
             <p className="mb-1 text-base font-bold text-accent">Последни новини</p>

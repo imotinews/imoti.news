@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { parseImageStats } from "@/lib/image-stats";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { updateArticle } from "@/lib/actions/articles";
@@ -70,7 +71,7 @@ export default async function EditArticlePage({
                 source: article.imageAttributionSource,
               }}
               takenFrom={{ url: article.imageSourceUrl, at: article.imageTakenAt }}
-              stat={{ value: article.imageStatValue, label: article.imageStatLabel, source: article.imageStatSource }}
+              stats={parseImageStats(article.imageStats)}
             />
           </div>
 

@@ -13,6 +13,8 @@ import {
 } from "@/lib/images/store";
 import { applyCategoryStockPhotoFallback } from "@/lib/actions/stock-photo-fallback";
 import { fetchPhotoFromLink } from "@/lib/images/from-link";
+import { makeImageStat, statMissingFromText, type ImageStat } from "@/lib/image-stats";
+import { Prisma } from "@prisma/client";
 
 async function requireAdmin() {
   const session = await auth();
@@ -220,27 +222,21 @@ export async function updateArticleImageCredit(id: string, formData: FormData) {
   revalidatePath("/");
 }
 
-// The figure written over the picture. Only a number that is in the story
-// itself; the value must appear in the text, so nothing is made up.
-export async function updateArticleImageStat(id: string, formData: FormData) {
+// Up to three figures written over the picture. Only numbers that are in the
+// story itself: each value must appear in the text, so nothing is made up.
+export async function updateArticleImageStats(id: string, formData: FormData) {
   await requireAdmin();
-  const text = (name: string, max: number) => String(formData.get(name) ?? "").trim().slice(0, max) || null;
-  const value = text("statValue", 16);
-  if (value) {
+  const stats = [1, 2, 3]
+    .map((n) => makeImageStat(formData.get(`stat${n}Value`), formData.get(`stat${n}Label`), formData.get(`stat${n}Source`)))
+    .filter((stat): stat is ImageStat => stat !== null);
+  if (stats.length > 0) {
     const article = await prisma.article.findUnique({ where: { id }, select: { rewrittenContent: true, title: true } });
-    const digits = value.replace(/[^\d,.]/g, "").replace(/^[.,]+|[.,]+$/g, "");
-    const body = `${article?.title ?? ""} ${article?.rewrittenContent ?? ""}`;
-    if (digits && !body.includes(digits)) {
-      throw new Error(`Числото ${digits} го няма в текста на новината.`);
-    }
+    const missing = statMissingFromText(stats, `${article?.title ?? ""} ${article?.rewrittenContent ?? ""}`);
+    if (missing) throw new Error(`Числото ${missing} го няма в текста на новината.`);
   }
   await prisma.article.update({
     where: { id },
-    data: {
-      imageStatValue: value,
-      imageStatLabel: value ? text("statLabel", 60) : null,
-      imageStatSource: value ? text("statSource", 40) : null,
-    },
+    data: { imageStats: stats.length > 0 ? stats : Prisma.DbNull },
   });
   revalidatePath(`/admin/articles/${id}`);
   revalidatePath("/statia/[slug]", "page");
