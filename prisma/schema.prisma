@@ -285,6 +285,9 @@ model StockPhoto {
   attributionName String? @map("attribution_name")
   attributionUrl  String? @map("attribution_url")
   attributionSource String? @map("attribution_source")
+  // Town the photo shows, e.g. "Пловдив". Such a photo goes only on stories
+  // whose headline names that town.
+  city            String? @map("city")
 
   @@index([categoryId, lastUsedAt])
   @@map("stock_photos")

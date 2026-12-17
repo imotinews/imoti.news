@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { deleteStockPhoto } from "@/lib/actions/stock-photos";
 import StockPhotoUploadForm from "@/components/admin/StockPhotoUploadForm";
 import StockPhotoCategoryPicker from "@/components/admin/StockPhotoCategoryPicker";
+import StockPhotoCityPicker from "@/components/admin/StockPhotoCityPicker";
+import StockPhotoWikimediaForm from "@/components/admin/StockPhotoWikimediaForm";
 import BackfillCoverImagesButton from "@/components/admin/BackfillCoverImagesButton";
 
 export default async function AdminStockPhotosPage() {
@@ -14,10 +16,14 @@ export default async function AdminStockPhotosPage() {
     <div>
       <h1 className="text-2xl font-bold tracking-tight text-foreground">Stock снимки</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        Библиотека със собствени снимки за многократна употреба. Снимки с категория се използват
-        автоматично при публикуване на новина без снимка от тази категория (на ротация, така че
-        да не се повтарят). Без категория — избират се само ръчно от панела за снимка на статия.
+        Снимки за многократна употреба. При публикуване на новина без снимка: ако в заглавието ѝ има
+        град със снимки тук, тя получава снимка на този град; иначе снимка от своя раздел (без град).
+        Снимките се редуват. Без раздел и без град се избират само ръчно.
       </p>
+
+      <div className="mt-6">
+        <StockPhotoWikimediaForm categories={categories} />
+      </div>
 
       <div className="mt-6">
         <StockPhotoUploadForm categories={categories} />
@@ -48,6 +54,12 @@ export default async function AdminStockPhotosPage() {
                   currentCategoryId={photo.categoryId}
                   categories={categories}
                 />
+                <StockPhotoCityPicker photoId={photo.id} currentCity={photo.city} />
+                {photo.attributionName && (
+                  <p className="truncate text-[11px] text-muted-foreground" title={`${photo.attributionName}, ${photo.attributionSource ?? "Unsplash"}`}>
+                    {photo.attributionName}, {photo.attributionSource ?? "Unsplash"}
+                  </p>
+                )}
                 <form
                   action={async () => {
                     "use server";

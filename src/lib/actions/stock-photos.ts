@@ -5,6 +5,58 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteImage } from "@/lib/images/store";
 import { backfillMissingCoverImages } from "@/lib/actions/stock-photo-fallback";
+import { put } from "@vercel/blob";
+import { fetchWikimediaPhoto } from "@/lib/images/wikimedia";
+
+export type WikimediaAddState = { status: "idle" | "success" | "error"; message?: string };
+
+// Paste a Wikimedia Commons / Wikipedia link: the photo is checked for a free
+// licence, stored in our Blob storage and added to the pool with its author
+// and licence, so the credit under it appears by itself.
+export async function addStockPhotoFromWikimedia(
+  _prev: WikimediaAddState,
+  formData: FormData
+): Promise<WikimediaAddState> {
+  await requireAdmin();
+  const link = String(formData.get("link") ?? "").trim();
+  const categoryId = String(formData.get("categoryId") ?? "") || null;
+  const city = String(formData.get("city") ?? "").trim().slice(0, 60) || null;
+  if (!link) return { status: "error", message: "Постави линк към снимката." };
+
+  try {
+    const photo = await fetchWikimediaPhoto(link);
+    const existing = await prisma.stockPhoto.findFirst({ where: { attributionUrl: photo.pageUrl } });
+    if (existing) return { status: "error", message: "Тази снимка вече е в склада." };
+
+    const extension = photo.contentType.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
+    const safeName = photo.fileTitle.replace(/\.[a-z]+$/i, "").replace(/[^a-z0-9-]/gi, "-").slice(0, 50);
+    const blob = await put(`stock/wiki-${safeName}-${Date.now()}.${extension}`, photo.bytes, {
+      access: "public",
+      contentType: photo.contentType,
+    });
+    await prisma.stockPhoto.create({
+      data: {
+        imageUrl: blob.url,
+        categoryId,
+        city,
+        attributionName: photo.author,
+        attributionUrl: photo.pageUrl,
+        attributionSource: photo.credit,
+      },
+    });
+    revalidatePath("/admin/stock-photos");
+    return { status: "success", message: `Добавена: ${photo.author}, ${photo.credit}` };
+  } catch (error) {
+    return { status: "error", message: (error as Error).message };
+  }
+}
+
+export async function updateStockPhotoCity(id: string, formData: FormData) {
+  await requireAdmin();
+  const city = String(formData.get("city") ?? "").trim().slice(0, 60) || null;
+  await prisma.stockPhoto.update({ where: { id }, data: { city } });
+  revalidatePath("/admin/stock-photos");
+}
 
 async function requireAdmin() {
   const session = await auth();
