@@ -145,6 +145,9 @@ model Article {
   imageUrl          String?       @map("image_url")
   imageAttributionName String?    @map("image_attribution_name")
   imageAttributionUrl  String?    @map("image_attribution_url")
+  // Licence and source after the author, e.g. "CC BY-SA 4.0, Wikimedia Commons".
+  // Empty for Unsplash credits (the caption then says "Unsplash").
+  imageAttributionSource String?  @map("image_attribution_source")
   rewrittenContent  String        @map("rewritten_content")
   originalUrl       String        @map("original_url")
   sourceName        String        @map("source_name")
@@ -281,6 +284,7 @@ model StockPhoto {
   // require it next to the photo); empty for our own uploads.
   attributionName String? @map("attribution_name")
   attributionUrl  String? @map("attribution_url")
+  attributionSource String? @map("attribution_source")
 
   @@index([categoryId, lastUsedAt])
   @@map("stock_photos")

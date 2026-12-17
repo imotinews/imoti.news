@@ -7,6 +7,7 @@ import {
   generateArticleImage,
   removeArticleImage,
   setArticleImageFromStock,
+  updateArticleImageCredit,
   type ImageActionState,
 } from "@/lib/actions/articles";
 import BlobUploadInput from "@/components/admin/BlobUploadInput";
@@ -17,11 +18,15 @@ export default function ArticleImagePanel({
   articleId,
   imageUrl,
   stockPhotos = [],
+  credit = { name: null, url: null, source: null },
 }: {
   articleId: string;
   imageUrl: string | null;
   stockPhotos?: { id: string; imageUrl: string }[];
+  credit?: { name: string | null; url: string | null; source: string | null };
 }) {
+  const creditInput =
+    "mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none";
   const urlAction = setArticleImageFromUrl.bind(null, articleId);
   const generateAction = generateArticleImage.bind(null, articleId);
 
@@ -39,6 +44,25 @@ export default function ArticleImagePanel({
           <form action={async () => { await removeArticleImage(articleId); }} className="mt-2">
             <button type="submit" className="text-xs text-red-600 hover:underline">
               Премахни снимката
+            </button>
+          </form>
+
+          {/* Credit under the photo on the site, e.g. for Wikimedia Commons:
+              "Снимка: Иван Петров, CC BY-SA 4.0, Wikimedia Commons". */}
+          <form
+            key={`${credit.name}|${credit.url}|${credit.source}`}
+            action={async (formData) => { await updateArticleImageCredit(articleId, formData); }}
+            className="mt-3 space-y-2 border-t border-border pt-3"
+          >
+            <p className="text-xs font-medium text-foreground">Автор на снимката (излиза под нея)</p>
+            <input name="creditName" defaultValue={credit.name ?? ""} placeholder="Автор, напр. Иван Петров" className={creditInput} />
+            <input name="creditUrl" type="url" defaultValue={credit.url ?? ""} placeholder="Линк към снимката (страницата ѝ в Wikimedia)" className={creditInput} />
+            <input name="creditSource" defaultValue={credit.source ?? ""} placeholder="Лиценз и източник, напр. CC BY-SA 4.0, Wikimedia Commons" className={creditInput} />
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              За Unsplash остави последното празно. Без автор под снимката не излиза нищо.
+            </p>
+            <button type="submit" className="w-full rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted">
+              Запази автора
             </button>
           </form>
         </div>

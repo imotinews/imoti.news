@@ -14,6 +14,7 @@ async function assignStockPhoto(articleId: string, categoryId: string): Promise<
         imageUrl: photo.imageUrl,
         imageAttributionName: photo.attributionName,
         imageAttributionUrl: photo.attributionUrl,
+        imageAttributionSource: photo.attributionSource,
       },
     }),
     prisma.stockPhoto.update({ where: { id: photo.id }, data: { lastUsedAt: new Date() } }),
@@ -113,6 +114,7 @@ export async function backfillMissingCoverImages(): Promise<{ assigned: number; 
             imageUrl: photo.imageUrl,
             imageAttributionName: photo.attributionName,
             imageAttributionUrl: photo.attributionUrl,
+            imageAttributionSource: photo.attributionSource,
           },
         })
       );

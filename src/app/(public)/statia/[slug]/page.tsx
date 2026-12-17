@@ -139,16 +139,24 @@ export default async function ArticlePage({
               <div className="relative aspect-[16/9] w-full overflow-hidden">
                 <ArticleImage src={article.imageUrl} alt={article.title} sizes="(min-width: 1024px) 66vw, 100vw" />
               </div>
-              {article.imageAttributionName && article.imageAttributionUrl && (
+              {article.imageAttributionName && (
                 <figcaption className="mt-2 text-sm text-muted-foreground">
                   Снимка:{" "}
-                  <a href={article.imageAttributionUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                    {article.imageAttributionName}
-                  </a>
+                  {article.imageAttributionUrl ? (
+                    <a href={article.imageAttributionUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                      {article.imageAttributionName}
+                    </a>
+                  ) : (
+                    article.imageAttributionName
+                  )}
                   ,{" "}
-                  <a href={UNSPLASH_HOME_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                    Unsplash
-                  </a>
+                  {article.imageAttributionSource ? (
+                    article.imageAttributionSource
+                  ) : (
+                    <a href={UNSPLASH_HOME_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                      Unsplash
+                    </a>
+                  )}
                 </figcaption>
               )}
               {isAiIllustration(article.imageUrl) && (

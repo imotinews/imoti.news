@@ -161,7 +161,7 @@ async function deleteArticleImageBlob(url: string) {
 async function replaceArticleImage(
   id: string,
   newUrl: string,
-  attribution: { name: string | null; url: string | null } = { name: null, url: null }
+  attribution: { name: string | null; url: string | null; source?: string | null } = { name: null, url: null }
 ) {
   const existing = await prisma.article.findUnique({ where: { id }, select: { imageUrl: true } });
 
@@ -170,7 +170,12 @@ async function replaceArticleImage(
   // a stock photo taken from Unsplash brings its own credit along.
   await prisma.article.update({
     where: { id },
-    data: { imageUrl: newUrl, imageAttributionName: attribution.name, imageAttributionUrl: attribution.url },
+    data: {
+      imageUrl: newUrl,
+      imageAttributionName: attribution.name,
+      imageAttributionUrl: attribution.url,
+      imageAttributionSource: attribution.source ?? null,
+    },
   });
 
   if (existing?.imageUrl) {
@@ -186,12 +191,29 @@ export async function setArticleImageFromStock(id: string, stockImageUrl: string
   await requireAdmin();
   const stock = await prisma.stockPhoto.findFirst({
     where: { imageUrl: stockImageUrl },
-    select: { attributionName: true, attributionUrl: true },
+    select: { attributionName: true, attributionUrl: true, attributionSource: true },
   });
   await replaceArticleImage(id, stockImageUrl, {
     name: stock?.attributionName ?? null,
     url: stock?.attributionUrl ?? null,
+    source: stock?.attributionSource ?? null,
   });
+}
+
+// Photographer credit typed in by hand, e.g. for a Wikimedia Commons photo:
+// author, link to the photo's page, licence and source. All empty = no credit.
+export async function updateArticleImageCredit(id: string, formData: FormData) {
+  await requireAdmin();
+  const text = (name: string) => String(formData.get(name) ?? "").trim().slice(0, 200) || null;
+  const url = text("creditUrl");
+  if (url && !/^https?:\/\//i.test(url)) throw new Error("Линкът трябва да започва с https://");
+  await prisma.article.update({
+    where: { id },
+    data: { imageAttributionName: text("creditName"), imageAttributionUrl: url, imageAttributionSource: text("creditSource") },
+  });
+  revalidatePath(`/admin/articles/${id}`);
+  revalidatePath("/statia/[slug]", "page");
+  revalidatePath("/");
 }
 
 export type ImageActionState = { status: "idle" | "success" | "error"; message?: string };
@@ -266,7 +288,7 @@ export async function removeArticleImage(id: string) {
   const existing = await prisma.article.findUnique({ where: { id }, select: { imageUrl: true } });
   await prisma.article.update({
     where: { id },
-    data: { imageUrl: null, imageAttributionName: null, imageAttributionUrl: null },
+    data: { imageUrl: null, imageAttributionName: null, imageAttributionUrl: null, imageAttributionSource: null },
   });
 
   if (existing?.imageUrl) {

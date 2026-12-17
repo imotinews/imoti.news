@@ -60,7 +60,16 @@ export default async function EditArticlePage({
           />
 
           <div className="mt-4">
-            <ArticleImagePanel articleId={article.id} imageUrl={article.imageUrl} stockPhotos={stockPhotos} />
+            <ArticleImagePanel
+              articleId={article.id}
+              imageUrl={article.imageUrl}
+              stockPhotos={stockPhotos}
+              credit={{
+                name: article.imageAttributionName,
+                url: article.imageAttributionUrl,
+                source: article.imageAttributionSource,
+              }}
+            />
           </div>
 
           <div className="mt-4">
