@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
       { source: "/kategoriya/zhilishni-imoti", destination: "/kategoriya/pazar-na-imoti", permanent: true },
       { source: "/kategoriya/analizi-pazar", destination: "/kategoriya/pazar-na-imoti", permanent: true },
       { source: "/kategoriya/regulacii-pravni", destination: "/kategoriya/regulatsii-zakoni", permanent: true },
+      { source: "/kategoriya/biznes-imoti", destination: "/kategoriya/investitsii", permanent: true },
     ];
   },
   experimental: {
