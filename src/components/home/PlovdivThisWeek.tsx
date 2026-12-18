@@ -1,4 +1,5 @@
-import { getImotBgDistricts, getPlovdivCityWide, perSqm } from "@/lib/market-ticker";
+import Link from "next/link";
+import { getAllCityPrices, getPlovdivCityWide, perSqm } from "@/lib/market-ticker";
 
 function Change({ value }: { value: number | null }) {
   if (value === null) return null;
@@ -12,15 +13,17 @@ function Change({ value }: { value: number | null }) {
   );
 }
 
-const SHOWN_DISTRICTS = ["Център", "Каменица 1", "Кършияка", "Тракия"];
+// The big cities Plovdiv is set against in the box.
+const COMPARED = ["София", "Варна", "Бургас", "Пловдив", "Русе", "Стара Загора"];
 
-// Small data box: what a square metre costs in Plovdiv this week, by the
-// sites' own published figures. Changes are against the same site a week
-// earlier; they appear once there are two weeks of data.
+// Variant В (chosen 18.12): Plovdiv's price this week, and short bars showing
+// where Plovdiv stands against the big cities. All figures are alo.bg's own
+// whole-city averages; the full list of 27 cities is on /ceni-po-gradove.
 export default async function PlovdivThisWeek() {
-  const [city, districts] = await Promise.all([getPlovdivCityWide(), getImotBgDistricts()]);
+  const [city, cities] = await Promise.all([getPlovdivCityWide(), getAllCityPrices()]);
   if (!city) return null;
-  const shown = SHOWN_DISTRICTS.flatMap((name) => districts.filter((d) => d.district === name));
+  const compared = cities.filter((c) => COMPARED.includes(c.city));
+  const top = Math.max(...compared.map((c) => c.all));
 
   return (
     <div className="border-t border-foreground/60 pt-3">
@@ -29,42 +32,49 @@ export default async function PlovdivThisWeek() {
         <b className="font-serif text-[22px] font-semibold leading-none">{perSqm(city.all.value)}</b>
         <Change value={city.all.change} />
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">средна цена на кв. м, всички апартаменти</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {city.twoRoom || city.threeRoom
+          ? [
+              city.twoRoom && `двустайни ${Math.round(city.twoRoom.value)}`,
+              city.threeRoom && `тристайни ${Math.round(city.threeRoom.value)}`,
+            ]
+              .filter(Boolean)
+              .join(" · ") + " €/м²"
+          : "средна цена на кв. м, всички апартаменти"}
+      </p>
 
-      <dl className="mt-2 divide-y divide-border border-t border-border text-[13px]">
-        {city.twoRoom && (
-          <div className="flex items-center justify-between py-1">
-            <dt>Двустайни</dt>
-            <dd className="flex items-center gap-1.5 font-medium">
-              {perSqm(city.twoRoom.value)} <Change value={city.twoRoom.change} />
-            </dd>
-          </div>
-        )}
-        {city.threeRoom && (
-          <div className="flex items-center justify-between py-1">
-            <dt>Тристайни</dt>
-            <dd className="flex items-center gap-1.5 font-medium">
-              {perSqm(city.threeRoom.value)} <Change value={city.threeRoom.change} />
-            </dd>
-          </div>
-        )}
-      </dl>
-
-      {shown.length > 0 && (
+      {compared.length > 1 && (
         <>
-          <dl className="divide-y divide-border border-t border-border text-[13px]">
-            {shown.map((d) => (
-              <div key={d.district} className="flex items-center justify-between py-1">
-                <dt>{d.district}</dt>
-                <dd className="flex items-center gap-1.5 font-medium">
-                  {perSqm(d.value)} <Change value={d.change} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-1 text-[11px] text-muted-foreground">Общо: по обявите в alo.bg; квартали: imot.bg</p>
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+            Спрямо големите градове
+          </p>
+          <ul className="mt-1">
+            {compared.map((c) => {
+              const own = c.city === "Пловдив";
+              return (
+                <li
+                  key={c.city}
+                  className={`grid grid-cols-[88px_minmax(0,1fr)_40px] items-center gap-2 py-[3px] text-xs ${own ? "font-bold" : ""}`}
+                >
+                  <span>{c.city}</span>
+                  <i
+                    className={`block h-2 rounded-[1px] ${own ? "bg-primary" : "bg-[#c9b8a4]"}`}
+                    style={{ width: `${Math.round((c.all / top) * 100)}%` }}
+                  />
+                  <b className="text-right font-semibold">{Math.round(c.all)}</b>
+                </li>
+              );
+            })}
+          </ul>
         </>
       )}
+
+      <div className="mt-1.5 flex items-baseline justify-between text-[11px] text-muted-foreground">
+        <span>€/м², по обявите в alo.bg</span>
+        <Link href="/ceni-po-gradove" className="text-xs font-bold text-primary hover:underline">
+          Всички 27 града →
+        </Link>
+      </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSocialLinks } from "@/lib/actions/social-links";
 
 const INFO_LINKS = [
+  { href: "/ceni-po-gradove", label: "Цени по градове" },
   { href: "/za-nas", label: "За нас" },
   { href: "/kontakti", label: "Контакти" },
   { href: "/reklama", label: "Реклама" },

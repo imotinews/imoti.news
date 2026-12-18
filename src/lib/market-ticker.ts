@@ -2,6 +2,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { MARKET_DATA, isMarketDataFresh } from "@/lib/market-data";
 import { ALO_CITY_WIDE } from "@/lib/price-stats/constants";
+import { PRICE_CITIES } from "@/lib/price-stats/cities";
 
 // Figures for the moving price strip and the "Пловдив тази седмица" box.
 // Every number is exactly what the named site publishes; the only thing we
@@ -104,6 +105,59 @@ export const getImotBgDistricts = cache(async () => {
     if (!row?.pricePerSqm) return [];
     return [{ district, value: row.pricePerSqm, change: pctChange(row.pricePerSqm, data.before(row)) }];
   });
+});
+
+// Whole-city figures for all 27 cities (alo.bg), each city's latest week and
+// its change against the same city a week earlier. "listings" is how many
+// ads the average rests on: under FEW_LISTINGS it is not reliable.
+export const FEW_LISTINGS = 50;
+export type CityPrice = {
+  city: string;
+  asOf: Date;
+  all: number;
+  allChange: number | null;
+  twoRoom: number | null;
+  threeRoom: number | null;
+  listings: number;
+};
+
+export const getAllCityPrices = cache(async (): Promise<CityPrice[]> => {
+  const since = new Date(Date.now() - MAX_AGE_DAYS * DAY);
+  const [rows, counts] = await Promise.all([
+    prisma.marketPriceStat.findMany({
+      where: { source: "alo_bg", district: { endsWith: ", целият град" }, asOfDate: { gte: since } },
+      select: { city: true, propertyType: true, pricePerSqm: true, asOfDate: true },
+    }),
+    prisma.marketPriceStat.groupBy({
+      by: ["city", "asOfDate"],
+      where: { source: "alo_bg", NOT: { district: { endsWith: ", целият град" } }, asOfDate: { gte: since } },
+      _sum: { listingCount: true },
+    }),
+  ]);
+
+  const result: CityPrice[] = [];
+  for (const { name } of PRICE_CITIES) {
+    const own = rows.filter((r) => r.city === name);
+    const last = Math.max(...own.map((r) => r.asOfDate.getTime()));
+    if (!Number.isFinite(last)) continue;
+    const at = (type: string, time: number) =>
+      own.find((r) => r.propertyType === type && r.asOfDate.getTime() === time)?.pricePerSqm ?? null;
+    const all = at("Всички апартаменти", last);
+    if (!all) continue;
+    const earlier = own
+      .filter((r) => r.propertyType === "Всички апартаменти" && last - r.asOfDate.getTime() >= 6 * DAY)
+      .sort((a, b) => b.asOfDate.getTime() - a.asOfDate.getTime())[0]?.pricePerSqm;
+    result.push({
+      city: name,
+      asOf: new Date(last),
+      all,
+      allChange: pctChange(all, earlier),
+      twoRoom: at("Двустаен апартамент", last),
+      threeRoom: at("Тристаен апартамент", last),
+      listings: counts.find((c) => c.city === name && c.asOfDate.getTime() === last)?._sum.listingCount ?? 0,
+    });
+  }
+  return result.sort((a, b) => b.all - a.all);
 });
 
 export const getTickerItems = cache(async (): Promise<TickerItem[]> => {
