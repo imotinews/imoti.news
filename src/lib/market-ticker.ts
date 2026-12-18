@@ -1,6 +1,5 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
-import { MARKET_DATA, isMarketDataFresh } from "@/lib/market-data";
 import { ALO_CITY_WIDE } from "@/lib/price-stats/constants";
 import { PRICE_CITIES } from "@/lib/price-stats/cities";
 
@@ -33,6 +32,9 @@ const IMOT_BG_DISTRICTS = [
   "Гагарин",
   "Мараша",
 ];
+
+// Big cities shown on the strip after Plovdiv.
+const TICKER_CITIES = ["София", "Варна", "Бургас", "Русе", "Стара Загора"];
 
 function perSqm(value: number) {
   const rounded = Math.round(value);
@@ -161,7 +163,7 @@ export const getAllCityPrices = cache(async (): Promise<CityPrice[]> => {
 });
 
 export const getTickerItems = cache(async (): Promise<TickerItem[]> => {
-  const [city, districts] = await Promise.all([getPlovdivCityWide(), getImotBgDistricts()]);
+  const [city, districts, cities] = await Promise.all([getPlovdivCityWide(), getImotBgDistricts(), getAllCityPrices()]);
   const items: TickerItem[] = [];
 
   if (city) {
@@ -170,10 +172,10 @@ export const getTickerItems = cache(async (): Promise<TickerItem[]> => {
     if (city.threeRoom) items.push({ label: "Пловдив, тристайни", value: perSqm(city.threeRoom.value), change: city.threeRoom.change, changeLabel: "за седмица", source: "alo.bg" });
   }
 
-  if (isMarketDataFresh()) {
-    for (const c of MARKET_DATA.changes) {
-      items.push({ label: `${c.city}, 2- и 3-стайни`, value: "", change: c.change, changeLabel: "за година", source: MARKET_DATA.source });
-    }
+  // The big cities from our own weekly alo.bg collection, whole city.
+  for (const name of TICKER_CITIES) {
+    const c = cities.find((row) => row.city === name);
+    if (c) items.push({ label: `${c.city}, всички апартаменти`, value: perSqm(c.all), change: c.allChange, changeLabel: "за седмица", source: "alo.bg" });
   }
 
   for (const d of districts) {
