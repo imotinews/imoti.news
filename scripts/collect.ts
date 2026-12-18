@@ -50,6 +50,47 @@ const KEYWORDS = [
 const DESIGN_KEYWORDS = ["интериор", "обзавеждане", "ремонт", "дизайн", "мебел", "кухня", "баня", "спалня", "архитект"];
 const BODY_MIN_HITS = 2;
 
+// The Parliament's site is built in JavaScript, so its pages give no text. For its
+// bills and news the title is the news: a title about property, building, the
+// territory or the taxes on them goes to the morning report (owner's decision,
+// 18.12.2026), with the bill's sponsors and committees from the Parliament's own
+// API. Nothing is written or published from it automatically.
+const PARLIAMENT_FEED = "parliament.bg/feed/";
+const PARLIAMENT_TOPICS =
+  /имот|жилищ|наем|ипотек|строител|строеж|кадаст|устройство на територията|устройство на черноморското|етажната собственост|общинската собственост|държавната собственост|закона за собствеността|местните данъци|добавената стойност|доходите на физическите лица|енергийната ефективност|камарите на архитектите|нотариус|вписван|отчужд|концеси/i;
+
+type ParliamentBill = {
+  L_Act_sign?: string;
+  imp_list?: { A_ns_MPL_Name1?: string; A_ns_MPL_Name3?: string }[];
+  imp_list_min?: unknown[];
+  dist_list?: { A_ns_CL_value?: string; L_Act_DTL_value?: string }[];
+};
+
+// Sponsors and committees of one bill, best effort: the line is useful without them.
+async function parliamentBillDetails(url: string): Promise<string> {
+  const id = url.match(/\/bills\/ID\/(\d+)/)?.[1];
+  if (!id) return "";
+  try {
+    const res = await fetch(`https://www.parliament.bg/api/v1/bill/${id}`, {
+      headers: { "User-Agent": "imoti.news scraper (+https://imoti.news)" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) return "";
+    const bill = (await res.json()) as ParliamentBill;
+    const sponsors = (bill.imp_list ?? []).map((mp) => `${mp.A_ns_MPL_Name1 ?? ""} ${mp.A_ns_MPL_Name3 ?? ""}`.trim());
+    const by = (bill.imp_list_min ?? []).length > 0 ? "Министерски съвет" : sponsors.length > 3 ? `${sponsors.slice(0, 3).join(", ")} и още ${sponsors.length - 3} депутати` : sponsors.join(", ");
+    const committees = (bill.dist_list ?? [])
+      .filter((c) => c.L_Act_DTL_value === "водеща")
+      .map((c) => c.A_ns_CL_value)
+      .filter(Boolean);
+    return [by && `вносител: ${by}`, committees.length > 0 && `водеща комисия: ${committees.join(", ")}`, bill.L_Act_sign && `№ ${bill.L_Act_sign}`]
+      .filter(Boolean)
+      .join(" | ");
+  } catch {
+    return "";
+  }
+}
+
 // Listing pages (type "scrape") also contain menus and ads. For these sites only
 // links containing the given part are articles. A listing page gives at most
 // MAX_LISTING_ITEMS of them (one site lists almost 600 links).
@@ -194,6 +235,24 @@ async function collectNews() {
             await mark({ status: "similar_duplicate", errorMessage: `Прилича на: ${similar}` });
             continue;
           }
+          if (source.url.includes(PARLIAMENT_FEED)) {
+            if (!PARLIAMENT_TOPICS.test(item.title) || /интелектуалната собственост|индустриалната собственост/i.test(item.title)) {
+              count.filtered += 1;
+              await mark({ status: "irrelevant", errorMessage: "Извън темата (заглавие)" });
+              continue;
+            }
+            const details = item.url.includes("/bills/") ? await parliamentBillDetails(item.url) : "";
+            const date = item.publishedAt ? item.publishedAt.toLocaleDateString("bg-BG", { day: "numeric", month: "long" }) : "";
+            appendFileSync(
+              path.join(folder, "parlament.txt"),
+              `${date} | ${item.title}${details ? ` | ${details}` : ""} | ${item.url}\n`,
+              "utf8"
+            );
+            count.radar += 1;
+            await mark({ status: "signal", errorMessage: "Народно събрание: в сутрешния отчет" });
+            continue;
+          }
+
           // Card and signal sources are never retold: title only, for the radar.
           if (source.mode !== "rewrite") {
             count.radar += 1;
