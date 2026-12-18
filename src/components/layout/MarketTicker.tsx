@@ -1,23 +1,27 @@
 import { getTickerItems, type TickerItem } from "@/lib/market-ticker";
 
+function Pill({ change, label }: { change: number; label?: string }) {
+  return (
+    <span
+      className={`rounded-[3px] px-1.5 text-[13px] font-bold ${
+        change > 0 ? "bg-up" : change < 0 ? "bg-down" : "bg-white/20"
+      }`}
+      title={label}
+    >
+      {change > 0 ? "▲ +" : change < 0 ? "▼ −" : ""}
+      {String(Math.abs(change)).replace(".", ",")}%
+      <span className="font-normal opacity-80"> {label}</span>
+    </span>
+  );
+}
+
 function Item({ item }: { item: TickerItem }) {
-  const change = item.change;
   return (
     <span className="inline-flex items-center gap-2 px-6">
       <span className="text-white/85">{item.label}</span>
       {item.value && <b className="font-semibold text-white">{item.value}</b>}
-      {change !== null && (
-        <span
-          className={`rounded-[3px] px-1.5 text-[13px] font-bold ${
-            change > 0 ? "bg-up" : change < 0 ? "bg-down" : "bg-white/20"
-          }`}
-          title={item.changeLabel}
-        >
-          {change > 0 ? "▲ +" : change < 0 ? "▼ −" : ""}
-          {String(Math.abs(change)).replace(".", ",")}%
-          <span className="font-normal opacity-80"> {item.changeLabel}</span>
-        </span>
-      )}
+      {item.change != null && <Pill change={item.change} label={item.changeLabel} />}
+      {item.yearChange != null && <Pill change={item.yearChange} label="за година" />}
       <span className="text-xs text-white/50">{item.source}</span>
       <span aria-hidden="true" className="pl-4 text-white/25">
         ■

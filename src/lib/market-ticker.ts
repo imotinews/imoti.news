@@ -2,6 +2,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { ALO_CITY_WIDE } from "@/lib/price-stats/constants";
 import { PRICE_CITIES } from "@/lib/price-stats/cities";
+import { ALO_MONTHLY } from "@/lib/price-stats/alo-history";
 
 // Figures for the moving price strip and the "Пловдив тази седмица" box.
 // Every number is exactly what the named site publishes; the only thing we
@@ -13,6 +14,7 @@ export type TickerItem = {
   value: string;
   change: number | null; // percent
   changeLabel?: string;
+  yearChange?: number | null; // percent, alo.bg's own monthly history
   source: string;
 };
 
@@ -162,20 +164,61 @@ export const getAllCityPrices = cache(async (): Promise<CityPrice[]> => {
   return result.sort((a, b) => b.all - a.all);
 });
 
+// Change over a year, from alo.bg's monthly history: the latest month
+// against the same month a year earlier (the same figure alo.bg shows on its
+// own history page). Per city, for all apartments, two- and three-room.
+export type YearChange = { month: Date; all: number | null; twoRoom: number | null; threeRoom: number | null };
+const YEAR_TYPES = ["Всички апартаменти", "Двустаен апартамент", "Тристаен апартамент"];
+
+export const getYearChanges = cache(async (): Promise<Map<string, YearChange>> => {
+  const newest = await prisma.marketPriceStat.aggregate({ where: { source: ALO_MONTHLY }, _max: { asOfDate: true } });
+  const month = newest._max.asOfDate;
+  const result = new Map<string, YearChange>();
+  // Older than about six weeks means the monthly refresh has stopped.
+  if (!month || Date.now() - month.getTime() > 45 * DAY) return result;
+  const yearAgo = new Date(Date.UTC(month.getUTCFullYear() - 1, month.getUTCMonth(), 1));
+
+  const rows = await prisma.marketPriceStat.findMany({
+    where: { source: ALO_MONTHLY, propertyType: { in: YEAR_TYPES }, asOfDate: { in: [month, yearAgo] } },
+    select: { city: true, propertyType: true, pricePerSqm: true, asOfDate: true },
+  });
+  const at = (city: string, type: string, date: Date) =>
+    rows.find((r) => r.city === city && r.propertyType === type && r.asOfDate.getTime() === date.getTime())?.pricePerSqm ?? null;
+  const change = (city: string, type: string) => {
+    const now = at(city, type, month);
+    return now ? pctChange(now, at(city, type, yearAgo)) : null;
+  };
+  for (const city of new Set(rows.map((r) => r.city))) {
+    result.set(city, {
+      month,
+      all: change(city, YEAR_TYPES[0]),
+      twoRoom: change(city, YEAR_TYPES[1]),
+      threeRoom: change(city, YEAR_TYPES[2]),
+    });
+  }
+  return result;
+});
+
 export const getTickerItems = cache(async (): Promise<TickerItem[]> => {
-  const [city, districts, cities] = await Promise.all([getPlovdivCityWide(), getImotBgDistricts(), getAllCityPrices()]);
+  const [city, districts, cities, years] = await Promise.all([
+    getPlovdivCityWide(),
+    getImotBgDistricts(),
+    getAllCityPrices(),
+    getYearChanges(),
+  ]);
   const items: TickerItem[] = [];
+  const plovdivYear = years.get("Пловдив");
 
   if (city) {
-    items.push({ label: "Пловдив, всички апартаменти", value: perSqm(city.all.value), change: city.all.change, changeLabel: "за седмица", source: "alo.bg" });
-    if (city.twoRoom) items.push({ label: "Пловдив, двустайни", value: perSqm(city.twoRoom.value), change: city.twoRoom.change, changeLabel: "за седмица", source: "alo.bg" });
-    if (city.threeRoom) items.push({ label: "Пловдив, тристайни", value: perSqm(city.threeRoom.value), change: city.threeRoom.change, changeLabel: "за седмица", source: "alo.bg" });
+    items.push({ label: "Пловдив, всички апартаменти", value: perSqm(city.all.value), change: city.all.change, changeLabel: "за седмица", yearChange: plovdivYear?.all, source: "alo.bg" });
+    if (city.twoRoom) items.push({ label: "Пловдив, двустайни", value: perSqm(city.twoRoom.value), change: city.twoRoom.change, changeLabel: "за седмица", yearChange: plovdivYear?.twoRoom, source: "alo.bg" });
+    if (city.threeRoom) items.push({ label: "Пловдив, тристайни", value: perSqm(city.threeRoom.value), change: city.threeRoom.change, changeLabel: "за седмица", yearChange: plovdivYear?.threeRoom, source: "alo.bg" });
   }
 
   // The big cities from our own weekly alo.bg collection, whole city.
   for (const name of TICKER_CITIES) {
     const c = cities.find((row) => row.city === name);
-    if (c) items.push({ label: `${c.city}, всички апартаменти`, value: perSqm(c.all), change: c.allChange, changeLabel: "за седмица", source: "alo.bg" });
+    if (c) items.push({ label: `${c.city}, всички апартаменти`, value: perSqm(c.all), change: c.allChange, changeLabel: "за седмица", yearChange: years.get(name)?.all, source: "alo.bg" });
   }
 
   for (const d of districts) {

@@ -24,6 +24,8 @@ import { fetchListingLinks } from "../src/lib/scraper/html";
 import { extractArticleText } from "../src/lib/scraper/extract";
 import { findSimilarTitle } from "../src/lib/scraper/dedup";
 import { runPriceStatsScrape, PRICE_SOURCES } from "../src/lib/price-stats/run";
+import { refreshAloHistory } from "../src/lib/price-stats/alo-history";
+import { PRICE_CITIES } from "../src/lib/price-stats/cities";
 
 setDefaultResultOrder("ipv4first");
 
@@ -335,6 +337,12 @@ async function collectPrices() {
     console.log(`Цени ${result.source}: ${result.error ? `ГРЕШКА ${result.error}` : `${result.rowsSaved} реда`}`);
     if (!result.error && result.rowsSaved === 0) console.log(`  ВНИМАНИЕ: ${result.source} не върна нищо.`);
     if (!result.error) for (const cityError of result.cityErrors ?? []) console.log(`  без данни: ${cityError}`);
+  }
+  // alo.bg's monthly history goes with its weekly figures (decided 19.12.2026).
+  if (due.includes("alo_bg")) {
+    const history = await refreshAloHistory(PRICE_CITIES);
+    console.log(`История alo.bg по месеци: ${history.saved} реда.`);
+    for (const error of history.errors) console.log(`  без данни: ${error}`);
   }
 }
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Container from "@/components/layout/Container";
-import { FEW_LISTINGS, getAllCityPrices, perSqm } from "@/lib/market-ticker";
+import { FEW_LISTINGS, getAllCityPrices, getYearChanges, perSqm } from "@/lib/market-ticker";
 import { siteUrl } from "@/lib/newsletter/resend-client";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 
 const dayMonth = (date: Date) => date.toLocaleDateString("bg-BG", { day: "numeric", month: "long", timeZone: "UTC" });
 
-function Change({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-muted-foreground">–</span>;
+function Change({ value }: { value: number | null | undefined }) {
+  if (value == null) return <span className="text-muted-foreground">–</span>;
   const up = value > 0;
   const down = value < 0;
   return (
@@ -30,7 +30,7 @@ function Change({ value }: { value: number | null }) {
 // All 27 regional cities, by alo.bg's own whole-city averages (decided
 // 18.12). Plovdiv is marked; cities whose average rests on few ads are grey.
 export default async function CityPricesPage() {
-  const cities = await getAllCityPrices();
+  const [cities, years] = await Promise.all([getAllCityPrices(), getYearChanges()]);
   const top = Math.max(...cities.map((c) => c.all), 1);
   const newest = Math.max(...cities.map((c) => c.asOf.getTime()), 0);
   const hasChanges = cities.some((c) => c.allChange !== null);
@@ -59,7 +59,8 @@ export default async function CityPricesPage() {
                 <th className="px-2 py-2 text-right font-bold">Всички</th>
                 <th className="hidden px-2 py-2 text-right font-bold sm:table-cell">Двустайни</th>
                 <th className="hidden px-2 py-2 text-right font-bold sm:table-cell">Тристайни</th>
-                <th className="py-2 pl-2 text-right font-bold">За седмица</th>
+                <th className="hidden px-2 py-2 text-right font-bold sm:table-cell">За седмица</th>
+                <th className="py-2 pl-2 text-right font-bold">За година</th>
               </tr>
             </thead>
             <tbody>
@@ -97,8 +98,11 @@ export default async function CityPricesPage() {
                     <td className="hidden whitespace-nowrap px-2 py-2 text-right sm:table-cell">
                       {c.threeRoom ? perSqm(c.threeRoom) : "–"}
                     </td>
-                    <td className="whitespace-nowrap py-2 pl-2 text-right text-sm">
+                    <td className={`hidden whitespace-nowrap px-2 py-2 text-right text-sm sm:table-cell ${few ? "opacity-60" : ""}`}>
                       <Change value={c.allChange} />
+                    </td>
+                    <td className={`whitespace-nowrap py-2 pl-2 text-right text-sm ${few ? "opacity-60" : ""}`}>
+                      <Change value={years.get(c.city)?.all} />
                     </td>
                   </tr>
                 );
@@ -106,7 +110,8 @@ export default async function CityPricesPage() {
             </tbody>
           </table>
           <p className="mt-3 text-sm text-muted-foreground">
-            Източник: alo.bg, средни цени по обявите за продажба на апартаменти.
+            Източник: alo.bg, средни цени по обявите за продажба на апартаменти. Промяната за година е от месечната
+            история на alo.bg: последният месец спрямо същия месец година по-рано.
             {!hasChanges && " Промяната за седмица се появява, когато има данни от две поредни седмици."}
           </p>
         </div>

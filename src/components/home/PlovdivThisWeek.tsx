@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { getAllCityPrices, getPlovdivCityWide, perSqm } from "@/lib/market-ticker";
+import { getAllCityPrices, getPlovdivCityWide, getYearChanges, perSqm } from "@/lib/market-ticker";
 
-function Change({ value }: { value: number | null }) {
-  if (value === null) return null;
+function Change({ value, label }: { value: number | null | undefined; label?: string }) {
+  if (value == null) return null;
   const up = value > 0;
   const down = value < 0;
   return (
     <span className={`text-xs font-semibold ${up ? "text-up" : down ? "text-down" : "text-muted-foreground"}`}>
       {up ? "▲ +" : down ? "▼ −" : ""}
       {String(Math.abs(value)).replace(".", ",")}%
+      {label && <span className="font-normal"> {label}</span>}
     </span>
   );
 }
@@ -20,7 +21,7 @@ const COMPARED = ["София", "Варна", "Бургас", "Пловдив", 
 // where Plovdiv stands against the big cities. All figures are alo.bg's own
 // whole-city averages; the full list of 27 cities is on /ceni-po-gradove.
 export default async function PlovdivThisWeek() {
-  const [city, cities] = await Promise.all([getPlovdivCityWide(), getAllCityPrices()]);
+  const [city, cities, years] = await Promise.all([getPlovdivCityWide(), getAllCityPrices(), getYearChanges()]);
   if (!city) return null;
   const compared = cities.filter((c) => COMPARED.includes(c.city));
   const top = Math.max(...compared.map((c) => c.all));
@@ -30,7 +31,8 @@ export default async function PlovdivThisWeek() {
       <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Пловдив тази седмица</p>
       <div className="mt-1.5 flex items-baseline gap-2">
         <b className="font-serif text-[22px] font-semibold leading-none">{perSqm(city.all.value)}</b>
-        <Change value={city.all.change} />
+        <Change value={city.all.change} label="за седмица" />
+        <Change value={years.get("Пловдив")?.all} label="за година" />
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
         {city.twoRoom || city.threeRoom
