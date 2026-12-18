@@ -199,6 +199,24 @@ export const getYearChanges = cache(async (): Promise<Map<string, YearChange>> =
   return result;
 });
 
+// One city's latest month against the same month some years earlier
+// (all apartments, alo.bg's monthly history).
+export const getLongChange = cache(async (city: string, years: number) => {
+  const latest = await prisma.marketPriceStat.findFirst({
+    where: { source: ALO_MONTHLY, city, propertyType: "Всички апартаменти" },
+    orderBy: { asOfDate: "desc" },
+    select: { pricePerSqm: true, asOfDate: true },
+  });
+  if (!latest?.pricePerSqm) return null;
+  const from = new Date(Date.UTC(latest.asOfDate.getUTCFullYear() - years, latest.asOfDate.getUTCMonth(), 1));
+  const earlier = await prisma.marketPriceStat.findFirst({
+    where: { source: ALO_MONTHLY, city, propertyType: "Всички апартаменти", asOfDate: from },
+    select: { pricePerSqm: true },
+  });
+  const change = pctChange(latest.pricePerSqm, earlier?.pricePerSqm);
+  return change === null ? null : { change, from, to: latest.asOfDate, now: latest.pricePerSqm };
+});
+
 // alo.bg's month-by-month average for some cities (all apartments), since
 // the history starts (May 2013). Months as ISO strings, a value per month or
 // null where the site has none.

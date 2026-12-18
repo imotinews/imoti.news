@@ -6,10 +6,9 @@ import ArticleGrid from "@/components/home/ArticleGrid";
 import OriginalsSection from "@/components/home/OriginalsSection";
 import NewsletterBlock from "@/components/home/NewsletterBlock";
 import SectionRule from "@/components/home/SectionRule";
-import PriceChangeChart from "@/components/home/PriceChangeChart";
+import MarketInNumbers from "@/components/home/MarketInNumbers";
 import { getLatestPublished, getHeroArticle, getPublishedByCategorySlug } from "@/lib/queries";
 import { estimateReadMinutes, formatArticleDate } from "@/lib/article-helpers";
-import { MARKET_DATA, formatEuro, isMarketDataFresh } from "@/lib/market-data";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
 import { parseImageStats } from "@/lib/image-stats";
 
@@ -84,43 +83,7 @@ export default async function Home() {
         textList={textList.map(toCard)}
       />
 
-      {isMarketDataFresh() && (
-      <section className="pb-10">
-        <Container>
-          <SectionRule title="Пазарът в числа" />
-          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-10">
-            <div>
-              <span className="text-[15px] font-bold text-accent">Цени на жилищата</span>
-              <h2 className="mt-2 font-serif text-[26px] font-bold leading-tight sm:text-[32px]">
-                {MARKET_DATA.headline}
-              </h2>
-              <p className="mt-2 text-muted-foreground">{MARKET_DATA.intro}</p>
-              <div className="mt-5 flex flex-wrap gap-8">
-                <div>
-                  <b className="block font-serif text-[40px] font-bold leading-none sm:text-[46px]">
-                    {formatEuro(MARKET_DATA.averagePerSqm)}
-                  </b>
-                  <span className="text-sm text-muted-foreground">средно за кв. м</span>
-                </div>
-                <div>
-                  <b className="block font-serif text-[40px] font-bold leading-none sm:text-[46px]">
-                    {MARKET_DATA.secondFigure}
-                  </b>
-                  <span className="block max-w-[200px] text-sm text-muted-foreground">{MARKET_DATA.secondFigureLabel}</span>
-                </div>
-              </div>
-              <Link
-                href={`/statia/${MARKET_DATA.articleSlug}`}
-                className="mt-5 inline-block font-bold text-primary hover:underline"
-              >
-                Прочети новината →
-              </Link>
-            </div>
-            <PriceChangeChart />
-          </div>
-        </Container>
-      </section>
-      )}
+      <MarketInNumbers />
 
       <OriginalsSection />
 
