@@ -199,6 +199,25 @@ export const getYearChanges = cache(async (): Promise<Map<string, YearChange>> =
   return result;
 });
 
+// alo.bg's month-by-month average for some cities (all apartments), since
+// the history starts (May 2013). Months as ISO strings, a value per month or
+// null where the site has none.
+export const getPriceHistory = cache(async (cities: string[]) => {
+  const rows = await prisma.marketPriceStat.findMany({
+    where: { source: ALO_MONTHLY, propertyType: "Всички апартаменти", city: { in: cities } },
+    select: { city: true, pricePerSqm: true, asOfDate: true },
+    orderBy: { asOfDate: "asc" },
+  });
+  const months = [...new Set(rows.map((r) => r.asOfDate.toISOString()))].sort();
+  const series = cities
+    .map((city) => {
+      const own = new Map(rows.filter((r) => r.city === city).map((r) => [r.asOfDate.toISOString(), r.pricePerSqm]));
+      return { city, values: months.map((m) => (own.get(m) ? Math.round(own.get(m)!) : null)) };
+    })
+    .filter((s) => s.values.some((v) => v !== null));
+  return { months, series };
+});
+
 export const getTickerItems = cache(async (): Promise<TickerItem[]> => {
   const [city, districts, cities, years] = await Promise.all([
     getPlovdivCityWide(),

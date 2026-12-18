@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Container from "@/components/layout/Container";
-import { FEW_LISTINGS, getAllCityPrices, getYearChanges, perSqm } from "@/lib/market-ticker";
+import PriceHistoryChart from "@/components/prices/PriceHistoryChart";
+import { FEW_LISTINGS, getAllCityPrices, getPriceHistory, getYearChanges, perSqm } from "@/lib/market-ticker";
 import { siteUrl } from "@/lib/newsletter/resend-client";
 
 export const dynamic = "force-dynamic";
@@ -27,10 +28,28 @@ function Change({ value }: { value: number | null | undefined }) {
   );
 }
 
+// The cities on the long chart, Plovdiv first.
+const HISTORY_CITIES = ["Пловдив", "София", "Варна", "Бургас"];
+
+// One row per year in the table under the chart: each December, and the
+// latest month for the current year.
+function yearRows(months: string[]) {
+  return months
+    .map((m, i) => ({ m, i, d: new Date(m) }))
+    .filter(({ d, i }) => d.getUTCMonth() === 11 || i === months.length - 1)
+    .reverse();
+}
+
+const monthYear = (iso: string) => new Date(iso).toLocaleDateString("bg-BG", { month: "long", year: "numeric", timeZone: "UTC" });
+
 // All 27 regional cities, by alo.bg's own whole-city averages (decided
 // 18.12). Plovdiv is marked; cities whose average rests on few ads are grey.
 export default async function CityPricesPage() {
-  const [cities, years] = await Promise.all([getAllCityPrices(), getYearChanges()]);
+  const [cities, years, history] = await Promise.all([
+    getAllCityPrices(),
+    getYearChanges(),
+    getPriceHistory(HISTORY_CITIES),
+  ]);
   const top = Math.max(...cities.map((c) => c.all), 1);
   const newest = Math.max(...cities.map((c) => c.asOf.getTime()), 0);
   const hasChanges = cities.some((c) => c.allChange !== null);
@@ -115,6 +134,50 @@ export default async function CityPricesPage() {
             {!hasChanges && " Промяната за седмица се появява, когато има данни от две поредни седмици."}
           </p>
         </div>
+      )}
+
+      {history.months.length > 1 && (
+        <section className="border-t-[3px] border-foreground pb-12 pt-5">
+          <h2 className="font-serif text-[26px] font-bold leading-tight sm:text-[32px]">
+            Цените от {new Date(history.months[0]).getUTCFullYear()} г. насам
+          </h2>
+          <p className="mb-4 mt-2 max-w-[780px] text-[17px] leading-relaxed text-[#3d3833]">
+            Средна цена на квадратен метър по обявите за продажба на апартаменти, месец по месец, от{" "}
+            {monthYear(history.months[0])} до {monthYear(history.months[history.months.length - 1])}
+          </p>
+          <PriceHistoryChart months={history.months} series={history.series} />
+          <p className="mt-3 text-sm text-muted-foreground">
+            Източник: alo.bg, месечна история на средните цени. Цените са от обявите, не от сключени сделки.
+          </p>
+          <details className="mt-4 text-[15px]">
+            <summary className="cursor-pointer font-bold text-primary">Числата по години</summary>
+            <table className="mt-2 w-full max-w-[640px] border-collapse">
+              <thead>
+                <tr className="border-b-2 border-foreground text-xs uppercase tracking-[0.06em] text-muted-foreground">
+                  <th className="py-2 pr-2 text-left font-bold">Месец</th>
+                  {history.series.map((s) => (
+                    <th key={s.city} className="px-2 py-2 text-right font-bold">
+                      {s.city}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {yearRows(history.months).map(({ m, i }) => (
+                  <tr key={m} className="border-b border-border">
+                    <td className="py-1.5 pr-2">{monthYear(m)}</td>
+                    {history.series.map((s) => (
+                      <td key={s.city} className="px-2 py-1.5 text-right">
+                        {s.values[i] ?? "–"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-1 text-sm text-muted-foreground">Евро на кв. м.</p>
+          </details>
+        </section>
       )}
     </Container>
   );
