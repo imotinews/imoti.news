@@ -13,6 +13,16 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Category addresses from an earlier version of the site that Google still
+  // remembers (Search Console, 18.12.2026). They point to today's categories.
+  redirects() {
+    return [
+      { source: "/kategoriya/stroitelstvo-tehnologii", destination: "/kategoriya/stroitelstvo", permanent: true },
+      { source: "/kategoriya/zhilishni-imoti", destination: "/kategoriya/pazar-na-imoti", permanent: true },
+      { source: "/kategoriya/analizi-pazar", destination: "/kategoriya/pazar-na-imoti", permanent: true },
+      { source: "/kategoriya/regulacii-pravni", destination: "/kategoriya/regulatsii-zakoni", permanent: true },
+    ];
+  },
   experimental: {
     // Next.js Server Actions default to a 1MB request body cap -- real
     // photos (especially straight from a phone) and multi-file gallery
