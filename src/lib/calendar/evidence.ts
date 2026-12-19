@@ -3,7 +3,9 @@ import { prisma } from "@/lib/prisma";
 const PORTALS: Record<string, { name: string; page: string }> = {
   alo_bg: { name: "Alo.bg", page: "alo.bg/sredni_ceni" },
   imoti_net: { name: "Imoti.net", page: "imoti.net/bg/sredni-ceni" },
-  imot_bg: { name: "Imot.bg", page: "imot.bg/sredni-ceni" },
+  // imot.bg is left out (decided 19.12.2026): its average prices are for
+  // personal use only by its own terms, so they are collected but never
+  // published, not even mixed into our own figures.
 };
 
 const MAX_WEEKS = 8;

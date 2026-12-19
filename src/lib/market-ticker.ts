@@ -21,19 +21,26 @@ export type TickerItem = {
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_AGE_DAYS = 21;
 
-// Well-known Plovdiv districts, in the order they run along the strip.
-const IMOT_BG_DISTRICTS = [
-  "Център",
-  "Капана",
-  "Каменица 1",
-  "Кършияка",
-  "Тракия",
-  "Смирненски",
-  "Южен",
-  "Остромила",
-  "Гагарин",
-  "Мараша",
+// Well-known Plovdiv districts, in the order they run along the strip, as
+// alo.bg names them, with the shorter name shown on the strip. alo.bg gives
+// districts by apartment type only, so the strip shows two-room flats (the
+// type most alike across districts). imot.bg's districts were shown here
+// until 19.12.2026: its terms allow personal use only, so it is no longer
+// published anywhere.
+const ALO_DISTRICTS: [string, string][] = [
+  ["Център", "Център"],
+  ["Каменица 1", "Каменица 1"],
+  ["Кършияка", "Кършияка"],
+  ["Тракия", "Тракия"],
+  ["Христо Смирненски", "Смирненски"],
+  ["Въстанически / Кючук Париж", "Кючук Париж"],
+  ["Южен", "Южен"],
+  ["Остромила", "Остромила"],
+  ["Гагарин", "Гагарин"],
+  ["Мараша", "Мараша"],
 ];
+// Fewer two-room ads than this and a district's average is not shown.
+const DISTRICT_MIN_LISTINGS = 30;
 
 // Big cities shown on the strip after Plovdiv.
 const TICKER_CITIES = ["София", "Варна", "Бургас", "Русе", "Стара Загора"];
@@ -48,7 +55,7 @@ function pctChange(now: number, before: number | null | undefined) {
   return Math.round(((now - before) / before) * 1000) / 10;
 }
 
-type Row = { district: string; propertyType: string; pricePerSqm: number | null; asOfDate: Date };
+type Row = { district: string; propertyType: string; pricePerSqm: number | null; listingCount: number | null; asOfDate: Date };
 
 // Latest week and the closest week 6-10 days before it, for one source and
 // one city. The city matters: other towns have districts with the same names
@@ -69,7 +76,7 @@ async function latestTwoWeeks(
       ...where,
       asOfDate: { gte: new Date(last.getTime() - 10 * DAY), lte: last },
     },
-    select: { district: true, propertyType: true, pricePerSqm: true, asOfDate: true },
+    select: { district: true, propertyType: true, pricePerSqm: true, listingCount: true, asOfDate: true },
   });
   const current = rows.filter((r) => r.asOfDate.getTime() === last.getTime());
   const earlier = rows.filter((r) => last.getTime() - r.asOfDate.getTime() >= 6 * DAY);
@@ -101,13 +108,16 @@ export const getPlovdivCityWide = cache(async () => {
   };
 });
 
-export const getImotBgDistricts = cache(async () => {
-  const data = await latestTwoWeeks("imot_bg", { district: { in: IMOT_BG_DISTRICTS }, propertyType: "Общо" });
+export const getAloDistricts = cache(async () => {
+  const data = await latestTwoWeeks("alo_bg", {
+    district: { in: ALO_DISTRICTS.map(([name]) => name) },
+    propertyType: "Двустаен апартамент",
+  });
   if (!data) return [];
-  return IMOT_BG_DISTRICTS.flatMap((district) => {
-    const row = data.current.find((r) => r.district === district);
-    if (!row?.pricePerSqm) return [];
-    return [{ district, value: row.pricePerSqm, change: pctChange(row.pricePerSqm, data.before(row)) }];
+  return ALO_DISTRICTS.flatMap(([name, label]) => {
+    const row = data.current.find((r) => r.district === name);
+    if (!row?.pricePerSqm || (row.listingCount ?? 0) < DISTRICT_MIN_LISTINGS) return [];
+    return [{ district: label, value: row.pricePerSqm, change: pctChange(row.pricePerSqm, data.before(row)) }];
   });
 });
 
@@ -239,7 +249,7 @@ export const getPriceHistory = cache(async (cities: string[]) => {
 export const getTickerItems = cache(async (): Promise<TickerItem[]> => {
   const [city, districts, cities, years] = await Promise.all([
     getPlovdivCityWide(),
-    getImotBgDistricts(),
+    getAloDistricts(),
     getAllCityPrices(),
     getYearChanges(),
   ]);
@@ -259,7 +269,7 @@ export const getTickerItems = cache(async (): Promise<TickerItem[]> => {
   }
 
   for (const d of districts) {
-    items.push({ label: `Пловдив, ${d.district}`, value: perSqm(d.value), change: d.change, changeLabel: "за седмица", source: "imot.bg" });
+    items.push({ label: `Пловдив, ${d.district}, двустайни`, value: perSqm(d.value), change: d.change, changeLabel: "за седмица", source: "alo.bg" });
   }
 
   return items;
