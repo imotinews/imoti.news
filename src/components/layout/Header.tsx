@@ -3,6 +3,7 @@ import Container from "./Container";
 import MobileMenu from "./MobileMenu";
 import { prisma } from "@/lib/prisma";
 import MarketTicker from "./MarketTicker";
+import { live } from "@/lib/live";
 
 const CATEGORY_NAV_ORDER = [
   "pazar-na-imoti",
@@ -39,7 +40,7 @@ export default async function Header() {
   // Галерии, Събития) appears by itself once its first story is out.
   const categories = (
     await prisma.category.findMany({
-      where: { articles: { some: { status: "published" } } },
+      where: { articles: { some: live() } },
       orderBy: { name: "asc" },
     })
   ).sort((a, b) => {

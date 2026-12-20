@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { sendDigest } from "@/lib/actions/newsletter-admin";
+import { live } from "@/lib/live";
 
 export default async function AdminNewsletterPage({
   searchParams,
@@ -12,7 +13,7 @@ export default async function AdminNewsletterPage({
     prisma.newsletterSubscriber.count({ where: { confirmed: true } }),
     prisma.newsletterSubscriber.count({ where: { confirmed: false } }),
     prisma.article.findMany({
-      where: { status: "published" },
+      where: live(),
       orderBy: { publishedAt: "desc" },
       take: 15,
       include: { category: true },

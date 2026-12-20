@@ -280,12 +280,18 @@ export default async function AdminArticlesPage({
                         : "rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
                     }
                   >
-                    {article.status === "published" ? "Публикувана" : "Чернова"}
+                    {article.status !== "published"
+                      ? "Чернова"
+                      : article.publishedAt && article.publishedAt > new Date()
+                        ? "Излиза по-късно"
+                        : "Публикувана"}
                   </span>
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
                   {article.status === "published" && article.publishedAt ? (
-                    <div>Публикувана {dateLabel(article.publishedAt)}</div>
+                    <div>
+                      {article.publishedAt > new Date() ? "Излиза" : "Публикувана"} {dateLabel(article.publishedAt)}
+                    </div>
                   ) : (
                     <div>Създадена {dateLabel(article.createdAt)}</div>
                   )}

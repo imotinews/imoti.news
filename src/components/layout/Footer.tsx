@@ -2,6 +2,7 @@ import Link from "next/link";
 import Container from "./Container";
 import { prisma } from "@/lib/prisma";
 import { getSocialLinks } from "@/lib/actions/social-links";
+import { live } from "@/lib/live";
 
 const INFO_LINKS = [
   { href: "/ceni-po-gradove", label: "Цени по градове" },
@@ -68,7 +69,7 @@ const SOCIAL_ICONS: Record<string, { label: string; icon: React.ReactNode }> = {
 export default async function Footer() {
   const [categories, social] = await Promise.all([
     prisma.category.findMany({
-      where: { articles: { some: { status: "published" } } },
+      where: { articles: { some: live() } },
       orderBy: { name: "asc" },
     }),
     getSocialLinks(),

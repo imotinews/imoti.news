@@ -3,12 +3,13 @@ import Container from "@/components/layout/Container";
 import SectionRule from "./SectionRule";
 import { prisma } from "@/lib/prisma";
 import { formatArticleDate } from "@/lib/article-helpers";
+import { live } from "@/lib/live";
 
 // The owner's own analyses (marked "Original" in the admin). Hidden until
 // the first one is published, rather than showing a placeholder to readers.
 export default async function OriginalsSection() {
   const originals = await prisma.article.findMany({
-    where: { status: "published", isOriginal: true },
+    where: { ...live(), isOriginal: true },
     orderBy: { publishedAt: "desc" },
     take: 3,
   });

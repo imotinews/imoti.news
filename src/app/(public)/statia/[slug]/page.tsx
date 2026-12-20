@@ -17,6 +17,7 @@ import { estimateReadMinutes, formatArticleDate } from "@/lib/article-helpers";
 import ArticleBody, { parseArticleBlocks } from "@/components/articles/ArticleBody";
 import ShareButtons, { ShareIcons } from "@/components/articles/ShareButtons";
 import SectionRule from "@/components/home/SectionRule";
+import { live } from "@/lib/live";
 
 function formatDate(date: Date | null) {
   if (!date) return "";
@@ -100,7 +101,7 @@ export default async function ArticlePage({
     getLatestPublished(6),
     article.categoryId
       ? prisma.article.findMany({
-          where: { status: "published", categoryId: article.categoryId, id: { not: article.id } },
+          where: { ...live(), categoryId: article.categoryId, id: { not: article.id } },
           include: { category: true },
           orderBy: { publishedAt: "desc" },
           take: 3,

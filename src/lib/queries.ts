@@ -1,12 +1,13 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { live } from "@/lib/live";
 
 // Wrapped with React's cache() so generateMetadata and the page component
 // (which both need the same data) share a single DB round trip per request.
 
 export const getLatestPublished = cache((limit?: number) => {
   return prisma.article.findMany({
-    where: { status: "published" },
+    where: live(),
     include: { category: true },
     orderBy: { publishedAt: "desc" },
     take: limit,
@@ -19,22 +20,22 @@ export const getLatestPublished = cache((limit?: number) => {
 // it to push it past that limit.
 export const getHeroArticle = cache(() => {
   return prisma.article.findFirst({
-    where: { status: "published", isHero: true },
+    where: { ...live(), isHero: true },
     include: { category: true },
   });
 });
 
 export const getPublishedByCategorySlug = cache((categorySlug: string) => {
   return prisma.article.findMany({
-    where: { status: "published", category: { slug: categorySlug } },
+    where: { ...live(), category: { slug: categorySlug } },
     include: { category: true },
     orderBy: { publishedAt: "desc" },
   });
 });
 
 export const getPublishedBySlug = cache((slug: string) => {
-  return prisma.article.findUnique({
-    where: { slug, status: "published" },
+  return prisma.article.findFirst({
+    where: { slug, ...live() },
     include: { category: true, photos: { orderBy: { order: "asc" } } },
   });
 });
@@ -45,7 +46,7 @@ export const searchPublished = cache((query: string) => {
 
   return prisma.article.findMany({
     where: {
-      status: "published",
+      ...live(),
       OR: [
         { title: { contains: normalized, mode: "insensitive" } },
         { excerpt: { contains: normalized, mode: "insensitive" } },

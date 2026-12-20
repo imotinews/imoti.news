@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/newsletter/resend-client";
+import { live } from "@/lib/live";
 
 // Without this, Next.js treats /sitemap.xml as static and tries to query the
 // database at *build time* (a separate, more restricted environment than
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [articles, categories] = await Promise.all([
     prisma.article.findMany({
-      where: { status: "published" },
+      where: live(),
       select: { slug: true, updatedAt: true },
       orderBy: { publishedAt: "desc" },
     }),
