@@ -122,7 +122,7 @@ async function check() {
 }
 
 type Part = { mimeType?: string; filename?: string; body?: { data?: string; size?: number }; parts?: Part[] };
-type Message = { id: string; internalDate: string; payload: Part & { headers: { name: string; value: string }[] } };
+type Message = { id: string; internalDate: string; labelIds?: string[]; payload: Part & { headers: { name: string; value: string }[] } };
 
 const b64 = (data: string) => Buffer.from(data.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
 function findText(part: Part, type: string): string | null {
@@ -153,7 +153,7 @@ const stripHtml = (html: string) =>
 async function readNew() {
   const token = await accessToken();
   const seen = new Set(existsSync(SEEN_FILE) ? readFileSync(SEEN_FILE, "utf8").split("\n").filter(Boolean) : []);
-  const list = await gmail<{ messages?: { id: string }[] }>(token, `/messages?${new URLSearchParams({ q: "newer_than:3d -in:sent -in:drafts -in:spam", maxResults: "50" })}`);
+  const list = await gmail<{ messages?: { id: string }[] }>(token, `/messages?${new URLSearchParams({ q: "newer_than:3d -in:sent -in:drafts", includeSpamTrash: "true", maxResults: "100" })}`);
   const fresh = (list.messages ?? []).filter((m) => !seen.has(m.id));
   const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Sofia" }).format(new Date());
   const dir = path.join(ROOT, "drafts", "inbox", day, "poshta");
@@ -164,6 +164,8 @@ async function readNew() {
     const h = (name: string) => m.payload.headers.find((x) => x.name.toLowerCase() === name)?.value ?? "";
     const text = findText(m.payload, "text/plain") ?? stripHtml(findText(m.payload, "text/html") ?? "");
     const files = attachments(m.payload);
+    // Newsletters carry a List-Unsubscribe header; mail Gmail put in spam is marked too.
+    const kind = [h("list-unsubscribe") ? "бюлетин" : "", m.labelIds?.includes("SPAM") ? "В СПАМА" : "", m.labelIds?.includes("TRASH") ? "в кошчето" : ""].filter(Boolean).join(", ");
     writeFileSync(
       path.join(dir, `${id}.txt`),
       [
@@ -172,13 +174,14 @@ async function readNew() {
         `to: ${h("to")}`,
         `date: ${h("date")}`,
         `subject: ${h("subject")}`,
+        kind ? `kind: ${kind}` : "",
         files.length ? `attachments: ${files.join(", ")}` : "",
         "",
         text.slice(0, 20000),
       ].join("\n"),
       "utf8",
     );
-    console.log(`${id} | ${h("from")} | ${h("subject")}${files.length ? ` | прикачени: ${files.length}` : ""}`);
+    console.log(`${id} | ${kind || "писмо"} | ${h("from")} | ${h("subject")}${files.length ? ` | прикачени: ${files.length}` : ""}`);
     appendFileSync(SEEN_FILE, id + "\n");
   }
   console.log(fresh.length ? `Нови писма: ${fresh.length}. Папка: ${dir}` : "Няма нови писма.");
