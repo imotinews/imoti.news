@@ -55,17 +55,25 @@ export async function fetchListingLinks(listingUrl: string, limit = 10): Promise
   const seen = new Set<string>();
   const items: FeedItem[] = [];
 
-  const anchors = dom.window.document.querySelectorAll("a[href]") as unknown as HTMLAnchorElement[];
+  // A listing URL may end in "#links=<CSS selector>" naming exactly the news
+  // links on the page (e.g. "#links=.list-article a.title"), for sites whose
+  // menus would otherwise look like articles. The fragment is never sent.
+  const hash = new URL(listingUrl).hash;
+  const scoped = hash.startsWith("#links=") ? decodeURIComponent(hash.slice("#links=".length)) : null;
+  const anchors = dom.window.document.querySelectorAll(scoped ?? "a[href]") as unknown as HTMLAnchorElement[];
 
   for (const anchor of Array.from(anchors)) {
     const href = anchor.getAttribute("href");
     if (!href) continue;
-    if (!looksLikeArticleLink(href, baseOrigin)) continue;
+    if (scoped ? new URL(href, baseOrigin).origin !== baseOrigin : !looksLikeArticleLink(href, baseOrigin)) continue;
 
     const url = new URL(href, baseOrigin).toString();
     if (seen.has(url)) continue;
 
-    const title = anchor.textContent?.trim();
+    // A date inside the link (class "date") is not part of the title.
+    const copy = anchor.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".date").forEach((el) => el.remove());
+    const title = copy.textContent?.replace(/\s+/g, " ").trim();
     if (!title || title.length < 10) continue;
 
     seen.add(url);
