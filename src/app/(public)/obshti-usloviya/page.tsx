@@ -2,6 +2,7 @@ import Container from "@/components/layout/Container";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = {
+  alternates: { canonical: "/obshti-usloviya" },
   title: "Общи условия",
   description: "Общи условия за ползване на imoti.news.",
 };

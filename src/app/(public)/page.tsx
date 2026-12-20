@@ -14,6 +14,9 @@ import { parseImageStats } from "@/lib/image-stats";
 
 export const dynamic = "force-dynamic";
 
+// One address for the home page, so Google does not count /?… variants as duplicates.
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function Home() {
   const [latest, heroArticle, marketArticles, worldArticles, investmentArticles, designArticles, regulationArticles, financeArticles] =
     await Promise.all([

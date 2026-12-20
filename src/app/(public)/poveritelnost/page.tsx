@@ -2,6 +2,7 @@ import Container from "@/components/layout/Container";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = {
+  alternates: { canonical: "/poveritelnost" },
   title: "Политика за поверителност",
   description: "Как imoti.news обработва лични данни.",
 };

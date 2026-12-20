@@ -2,6 +2,7 @@ import Container from "@/components/layout/Container";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = {
+  alternates: { canonical: "/kontakti" },
   title: "Контакти",
   description: "Свържете се с екипа на imoti.news.",
 };
