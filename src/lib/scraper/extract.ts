@@ -1,6 +1,6 @@
 import { JSDOM } from "jsdom";
 import { Readability } from "@mozilla/readability";
-import { fetchWithTimeout } from "./fetch-with-timeout";
+import { fetchWithTimeout, readHtml } from "./fetch-with-timeout";
 import { robotsAllows } from "./robots";
 import { extractWithAI } from "./ai-extract";
 import type { ExtractedArticle } from "./types";
@@ -36,7 +36,7 @@ export async function extractArticleText(
     return null;
   }
 
-  const html = await response.text();
+  const html = await readHtml(response);
   const dom = new JSDOM(html, { url: pageUrl });
   const reader = new Readability(dom.window.document);
   const parsed = reader.parse();

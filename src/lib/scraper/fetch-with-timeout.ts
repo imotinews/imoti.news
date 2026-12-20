@@ -43,3 +43,19 @@ export async function fetchWithTimeout(
     clearTimeout(timeout);
   }
 }
+
+// Page text in the page's own encoding. Most sites are UTF-8, but some older
+// Bulgarian ones are windows-1251 and say so only in a <meta> tag (Bulgarian
+// Properties sends an empty charset in its header).
+export async function readHtml(response: Response): Promise<string> {
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const fromHeader = response.headers.get("content-type")?.match(/charset=([\w-]+)/i)?.[1];
+  const head = new TextDecoder("latin1").decode(bytes.subarray(0, 4096));
+  const fromMeta = head.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1];
+  const charset = (fromHeader || fromMeta || "utf-8").toLowerCase();
+  try {
+    return new TextDecoder(charset).decode(bytes);
+  } catch {
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+}

@@ -1,5 +1,5 @@
 import { JSDOM } from "jsdom";
-import { fetchWithTimeout } from "./fetch-with-timeout";
+import { fetchWithTimeout, readHtml } from "./fetch-with-timeout";
 import type { FeedItem } from "./types";
 
 const USER_AGENT = "imoti.news scraper (+https://imoti.news)";
@@ -48,7 +48,7 @@ export async function fetchListingLinks(listingUrl: string, limit = 10): Promise
     throw new Error(`Failed to fetch listing page: ${response.status}`);
   }
 
-  const html = await response.text();
+  const html = await readHtml(response);
   const dom = new JSDOM(html, { url: listingUrl });
   const baseOrigin = new URL(listingUrl).origin;
 
