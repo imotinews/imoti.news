@@ -47,6 +47,9 @@ const KEYWORDS = [
   "данъчна оценка", "етажна собственост", "устройствен", "урбанист", "инвестиционен проект",
   "лихв", "кредит", "банк", "застрахов", "отчужд", "саниран", "панелн", "квадратен метър",
   "кв. м", "real estate", "property", "housing", "mortgage", "apartment", "construction",
+  // English words for rates and lending, so the ECB's own rate decisions pass (19.12.2026:
+  // its 17.12 decision was filtered out and reached us only through Investor.bg).
+  "interest rate", "lending", "deposit facility",
 ];
 // Design and home sources (content_type "lifestyle") rarely say "имот": they also pass on these.
 const DESIGN_KEYWORDS = ["интериор", "обзавеждане", "ремонт", "дизайн", "мебел", "кухня", "баня", "спалня", "архитект"];
