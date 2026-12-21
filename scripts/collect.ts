@@ -23,6 +23,7 @@ import { fetchRssItems } from "../src/lib/scraper/rss";
 import { fetchListingLinks } from "../src/lib/scraper/html";
 import { extractArticleText } from "../src/lib/scraper/extract";
 import { findSimilarTitle } from "../src/lib/scraper/dedup";
+import { radarScan } from "./lib/radar-notariusi";
 import { runPriceStatsScrape, PRICE_SOURCES } from "../src/lib/price-stats/run";
 import { refreshAloHistory } from "../src/lib/price-stats/alo-history";
 import { PRICE_CITIES } from "../src/lib/price-stats/cities";
@@ -276,6 +277,7 @@ async function collectNews() {
 
           // Card and signal sources are never retold: title only, for the radar.
           if (source.mode !== "rewrite") {
+            radarScan(folder, { source: source.name, title: item.title, url: item.url }, item.summary ?? "");
             count.radar += 1;
             await mark({ status: "signal" });
             continue;
@@ -295,6 +297,8 @@ async function collectNews() {
           }
 
           const title = page.title || item.title;
+          // Notary radar (only for Ivaylo): every text read, before the topic filter.
+          radarScan(folder, { source: source.name, title, url: item.url }, page.text);
 
           if (keywordHits(`${item.title} ${item.summary ?? ""} ${title}`, design) === 0 && keywordHits(page.text, design) < BODY_MIN_HITS) {
             count.filtered += 1;
