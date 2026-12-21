@@ -63,6 +63,19 @@ const BODY_MIN_HITS = 2;
 // API. Nothing is written or published from it automatically.
 const PARLIAMENT_FEED = "parliament.bg/feed/";
 const YOUTUBE_FEED = "youtube.com/feeds/videos.xml";
+// Mixed channels (business, finance, life): only episodes whose title is about property
+// (owner's decision, 22.12.2026). Property channels pass whole. Finance words alone
+// ("банк", "кредит") are not enough here: a bitcoin episode is not ours.
+const YOUTUBE_MIXED = new Set([
+  "UCX4axFOrfRKwiWJUfsSUFzg", // Бизнес подкаст с Цветан Радушев
+  "UCnWm4ilnc_xbnv3qxfCoTuw", // Живот и Имоти с Иво Димовски
+  "UCKxCyM_alFD4Qo_3GHeUsVg", // Голямата картина с Лаков
+]);
+const VIDEO_FINANCE_ONLY = new Set(["лихв", "кредит", "банк", "застрахов", "interest rate", "lending", "deposit facility"]);
+const videoTitleOnTopic = (title: string) => {
+  const t = title.toLowerCase();
+  return KEYWORDS.some((word) => !VIDEO_FINANCE_ONLY.has(word) && t.includes(word));
+};
 const PARLIAMENT_TOPICS =
   /имот|жилищ|наем|ипотек|строител|строеж|кадаст|устройство на територията|устройство на черноморското|етажната собственост|общинската собственост|държавната собственост|закона за собствеността|местните данъци|добавената стойност|доходите на физическите лица|енергийната ефективност|камарите на архитектите|нотариус|вписван|отчужд|концеси/i;
 
@@ -249,6 +262,12 @@ async function collectNews() {
             if (item.url.includes("/shorts/")) {
               count.filtered += 1;
               await mark({ status: "irrelevant", errorMessage: "YouTube short" });
+              continue;
+            }
+            const channel = new URL(source.url).searchParams.get("channel_id") ?? "";
+            if (YOUTUBE_MIXED.has(channel) && !videoTitleOnTopic(item.title)) {
+              count.filtered += 1;
+              await mark({ status: "irrelevant", errorMessage: "Извън темата (заглавие на видео)" });
               continue;
             }
             const date = item.publishedAt ? item.publishedAt.toLocaleDateString("bg-BG", { day: "numeric", month: "long" }) : "";
