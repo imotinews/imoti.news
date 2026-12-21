@@ -1,9 +1,12 @@
+import type { ReactNode } from "react";
+
 // The article text is stored as plain lines. A run of lines that start with
 // "|" is a small table (first line = column names), the way the writer
 // lays out prices by city:
 //   | Град | Евро/кв. м | Промяна |
 //   | Пловдив | 1700 | +2,2% |
-// Everything else is one paragraph per line.
+// Everything else is one paragraph per line. A paragraph may carry a link
+// written as [text](https://...), e.g. "Абонамент: [тук](https://...)".
 
 export type ArticleBlock = { kind: "p"; text: string } | { kind: "table"; rows: string[][] };
 
@@ -39,12 +42,37 @@ function isNumericColumn(rows: string[][], col: number) {
   return values.length > 0 && numeric.length >= values.length / 2;
 }
 
+// Only https links; anything else stays plain text.
+const LINK = /\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g;
+
+function withLinks(text: string) {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(LINK)) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    parts.push(
+      <a
+        key={m.index}
+        href={m[2]}
+        target="_blank"
+        rel="noopener"
+        className="text-primary underline underline-offset-4 hover:no-underline"
+      >
+        {m[1]}
+      </a>
+    );
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
 export default function ArticleBody({ blocks }: { blocks: ArticleBlock[] }) {
   return (
     <div className="space-y-6 font-serif text-[19px] leading-[1.7] text-foreground sm:text-[20px]">
       {blocks.map((block, i) =>
         block.kind === "p" ? (
-          <p key={i}>{block.text}</p>
+          <p key={i}>{withLinks(block.text)}</p>
         ) : (
           <div key={i} className="overflow-x-auto">
             <table className="w-full border-collapse font-sans text-[17px]">

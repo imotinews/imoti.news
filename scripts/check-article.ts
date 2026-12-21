@@ -35,7 +35,10 @@ function parseDraft(raw: string) {
     const match = line.match(/^(\w+):\s*(.+)$/);
     if (match) fields[match[1]] = match[2].trim();
   }
-  const paragraphs = blocks.map((b) => b.trim()).filter((b) => b && !b.startsWith("Коментар:"));
+  // A [text](https://...) link is checked as its text; the address is not prose.
+  const paragraphs = blocks
+    .map((b) => b.trim().replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g, "$1"))
+    .filter((b) => b && !b.startsWith("Коментар:"));
   if (!fields.source || !fields.title || paragraphs.length === 0) {
     throw new Error("Черновата трябва да има source:, title: и поне един абзац.");
   }

@@ -2,7 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slugify";
 
 export function deriveExcerpt(content: string): string {
-  const firstParagraph = content.split("\n").find(Boolean) ?? "";
+  // [text](https://...) links show as their text only.
+  const firstParagraph = (content.split("\n").find(Boolean) ?? "").replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g, "$1");
   return firstParagraph.length > 200 ? `${firstParagraph.slice(0, 197)}...` : firstParagraph;
 }
 
