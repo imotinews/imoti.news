@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { REALISTIMO, num, paybackYears } from "@/lib/realistimo-data";
+import { num, paybackYears, type Realistimo } from "@/lib/realistimo-data";
 
 // The box next to the lead, first slide: rent by neighbourhood in Plovdiv and how
 // many years the rent takes to pay the price back. No price per m² here, so it
 // never stands next to alo.bg's Plovdiv price with a different number.
-export default function PlovdivRentBox() {
-  const { stats } = REALISTIMO;
+export default function PlovdivRentBox({ data }: { data: Realistimo }) {
+  const { stats } = data;
   const hoods = [...stats.hoods].sort((a, b) => b.yieldPct - a.yieldPct);
 
   return (

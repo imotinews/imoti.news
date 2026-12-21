@@ -2,10 +2,11 @@ import Link from "next/link";
 import Container from "@/components/layout/Container";
 import SectionRule from "@/components/home/SectionRule";
 import Rotator from "@/components/home/Rotator";
-import { REALISTIMO, monthName, num, paybackYears, realistimoFresh } from "@/lib/realistimo-data";
+import { monthName, num, paybackYears, type Realistimo } from "@/lib/realistimo-data";
 
-const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1).replace(".", ",")}%`;
-const tone = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "text-muted-foreground");
+const signed = (v: number | null) =>
+  v === null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1).replace(".", ",")}%`;
+const tone = (v: number | null) => (v && v > 0 ? "text-up" : v && v < 0 ? "text-down" : "text-muted-foreground");
 
 function Big({ value, label, className = "" }: { value: string; label: string; className?: string }) {
   return (
@@ -16,22 +17,28 @@ function Big({ value, label, className = "" }: { value: string; label: string; c
   );
 }
 
-function More() {
-  if (!REALISTIMO.articleSlug) return null;
+function More({ slug }: { slug: string }) {
   return (
-    <Link href={`/statia/${REALISTIMO.articleSlug}`} className="mt-5 inline-block font-bold text-primary hover:underline">
+    <Link href={`/statia/${slug}`} className="mt-5 inline-block font-bold text-primary hover:underline">
       Подробно: цените по квартали →
     </Link>
   );
 }
 
 // Slide A: the dearest neighbourhoods in the monthly index, with the change on the month.
-function Dearest() {
-  const { index } = REALISTIMO;
+function Dearest({ data }: { data: Realistimo }) {
+  const { index } = data;
   const top = Math.max(...index.hoods.map((h) => h.avg));
   const first = index.hoods.reduce((a, b) => (b.avg > a.avg ? b : a));
-  const riser = index.hoods.reduce((a, b) => (b.change > a.change ? b : a));
-  const month = monthName(index.month);
+  const median = index.measure === "median";
+  const changes = index.hoods.filter((h) => h.change !== null);
+  const riser = changes.length ? changes.reduce((a, b) => ((b.change ?? 0) > (a.change ?? 0) ? b : a)) : null;
+  const rising = riser && (riser.change ?? 0) > 0 ? riser : null;
+  const month = monthName(median ? data.stats.asOf.slice(0, 7) : index.month);
+  // The whole-city line in the same measure as the neighbourhoods.
+  const city = median
+    ? { name: "Пловдив, общо", avg: data.stats.city.median, change: null }
+    : { name: "Пловдив, общо", ...index.city };
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-10">
@@ -41,22 +48,32 @@ function Dearest() {
           Най-скъпият квартал в Пловдив е {first.name}, с {first.avg} евро на квадратен метър
         </h2>
         <p className="mt-2 text-muted-foreground">
-          Средна офертна цена на апартаментите по обявите в Реалистимо, {month} г.
-          {riser.change > 0 && ` За месец най-много са поскъпнали обявите в ${riser.name}, с ${num(riser.change)} на сто.`}
+          {median ? "Медианна" : "Средна"} офертна цена на апартаментите по обявите в Реалистимо, {month} г.
+          {rising && ` За месец най-много са поскъпнали обявите в ${rising.name}, с ${num(rising.change ?? 0)} на сто.`}
         </p>
         <div className="mt-5 grid max-w-[440px] grid-cols-2 gap-6">
-          <Big value={`${index.city.avg} €/м²`} label="средно в Пловдив" />
-          {riser.change > 0 && <Big value={signed(riser.change)} label={`${riser.name}, най-голям ръст за месец`} className="text-up" />}
+          <Big value={`${city.avg} €/м²`} label={median ? "медиана в Пловдив" : "средно в Пловдив"} />
+          {rising ? (
+            <Big value={signed(rising.change)} label={`${rising.name}, най-голям ръст за месец`} className="text-up" />
+          ) : (
+            <Big
+              value={signed(index.city.change)}
+              label="средната цена в Пловдив за месец (индекс)"
+              className={tone(index.city.change)}
+            />
+          )}
         </div>
-        <More />
+        <More slug={data.articleSlug} />
       </div>
       <figure className="border-t-[3px] border-foreground bg-muted px-5 pb-4 pt-4">
         <figcaption>
           <span className="block text-[17px] font-bold">{index.hoods.length}-те най-скъпи квартала</span>
-          <span className="block text-sm text-muted-foreground">Средна офертна цена, €/м², и промяна за месец</span>
+          <span className="block text-sm text-muted-foreground">
+            {median ? "Медианна" : "Средна"} офертна цена, €/м², и промяна за месец
+          </span>
         </figcaption>
         <div className="mt-3">
-          {[...index.hoods, { name: "Пловдив, общо", ...index.city }].map((h) => {
+          {[...index.hoods, city].map((h) => {
             const city = h.name === "Пловдив, общо";
             return (
               <div
@@ -79,10 +96,11 @@ function Dearest() {
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
           Източник:{" "}
-          <a href={index.url} target="_blank" rel="noopener" className="underline">
-            Индекс Реалистимо, {month}
+          <a href={median ? data.stats.url : index.url} target="_blank" rel="noopener" className="underline">
+            {median ? "Реалистимо, статистика на цените" : `Индекс Реалистимо, ${month}`}
           </a>
           , лиценз CC BY 4.0. Офертни цени, не цени по сделки.
+          {median && " Промяната за месец е сметната от imoti.news спрямо миналия месец."}
         </p>
       </figure>
     </div>
@@ -90,8 +108,8 @@ function Dearest() {
 }
 
 // Slide B: the big neighbourhoods, price, rent and yield.
-function RentAndYield() {
-  const { stats } = REALISTIMO;
+function RentAndYield({ data }: { data: Realistimo }) {
+  const { stats } = data;
   const hoods = [...stats.hoods].sort((a, b) => b.median - a.median);
   const top = Math.max(...hoods.map((h) => h.median));
   const best = hoods.reduce((a, b) => (b.yieldPct > a.yieldPct ? b : a));
@@ -114,7 +132,7 @@ function RentAndYield() {
           <Big value={`${num(stats.city.rent)} €/м²`} label="наем на месец, средно в Пловдив" />
           <Big value={`${num(stats.city.yieldPct)}%`} label="доходност от наем годишно, преди разходи" />
         </div>
-        <More />
+        <More slug={data.articleSlug} />
       </div>
       <figure className="border-t-[3px] border-foreground bg-muted px-5 pb-4 pt-4">
         <figcaption>
@@ -166,9 +184,9 @@ function RentAndYield() {
 
 // "Кварталите в Пловдив" on the home page (decided 22.12.2026): two slides that
 // change by themselves every 20 seconds or with the arrows. Figures from
-// Realistimo, refreshed by hand once a month (see realistimo-data.ts).
-export default function PlovdivNeighbourhoods() {
-  if (!realistimoFresh()) return null;
+// Realistimo, refreshed once a month (see realistimo-data.ts).
+export default function PlovdivNeighbourhoods({ data }: { data: Realistimo | null }) {
+  if (!data) return null;
   return (
     <section id="kvartali" className="scroll-mt-4 pb-10">
       <Container>
@@ -177,7 +195,7 @@ export default function PlovdivNeighbourhoods() {
           variant="arrows"
           interval={20000}
           labels={["Най-скъпите квартали", "Наем и доходност"]}
-          slides={[<Dearest key="a" />, <RentAndYield key="b" />]}
+          slides={[<Dearest key="a" data={data} />, <RentAndYield key="b" data={data} />]}
         />
       </Container>
     </section>

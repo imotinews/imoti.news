@@ -84,25 +84,25 @@ model UnsplashUsage {
 }
 
 model SocialLinks {
-  id         String   @id @default(cuid())
-  facebook   String?
-  instagram  String?
-  x          String?
-  linkedin   String?
-  youtube    String?
-  tiktok     String?
-  telegram   String?
-  viber      String?
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  id        String   @id @default(cuid())
+  facebook  String?
+  instagram String?
+  x         String?
+  linkedin  String?
+  youtube   String?
+  tiktok    String?
+  telegram  String?
+  viber     String?
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("social_links")
 }
 
 model Source {
-  id     String @id @default(cuid())
-  name   String
-  url    String
-  type   SourceType
+  id                String            @id @default(cuid())
+  name              String
+  url               String
+  type              SourceType
   // Pins every article from this source to one category regardless of what
   // the AI classifier would otherwise pick -- used for foreign-language
   // sources that must always land under "International markets", not
@@ -138,53 +138,54 @@ model ScrapeRun {
 }
 
 model Article {
-  id                String        @id @default(cuid())
-  slug              String        @unique
-  title             String
-  excerpt           String?
-  imageUrl          String?       @map("image_url")
-  imageAttributionName String?    @map("image_attribution_name")
-  imageAttributionUrl  String?    @map("image_attribution_url")
+  id                     String               @id @default(cuid())
+  slug                   String               @unique
+  title                  String
+  excerpt                String?
+  imageUrl               String?              @map("image_url")
+  imageAttributionName   String?              @map("image_attribution_name")
+  imageAttributionUrl    String?              @map("image_attribution_url")
   // Licence and source after the author, e.g. "CC BY-SA 4.0, Wikimedia Commons".
   // Empty for Unsplash credits (the caption then says "Unsplash").
-  imageAttributionSource String?  @map("image_attribution_source")
+  imageAttributionSource String?              @map("image_attribution_source")
   // Where the picture was taken from and when (only for the admin, not shown).
-  imageSourceUrl         String?    @map("image_source_url")
-  imageTakenAt           DateTime?  @map("image_taken_at")
+  imageSourceUrl         String?              @map("image_source_url")
+  imageTakenAt           DateTime?            @map("image_taken_at")
   // A number written over the picture, e.g. "+15,5%" / "цени на жилищата за
   // година" / "Евростат". Only figures that appear in the story itself.
   // Up to 3 figures from the story over its picture: [{value, label, source}].
   // (The old image_stat_* columns stay in the database, unused.)
-  imageStats             Json?      @map("image_stats")
+  imageStats             Json?                @map("image_stats")
   // YouTube video of the story (the 11-character id). Shown as a player that
   // loads only when the reader presses play (decided 21.12.2026, section Видео).
-  youtubeId              String?    @map("youtube_id")
-  rewrittenContent  String        @map("rewritten_content")
-  originalUrl       String        @map("original_url")
-  sourceName        String        @map("source_name")
-  categoryId        String?       @map("category_id")
-  category          Category?     @relation(fields: [categoryId], references: [id])
-  sourceId          String?       @map("source_id")
-  source            Source?       @relation(fields: [sourceId], references: [id])
-  status            ArticleStatus @default(draft)
-  publishedAt       DateTime?     @map("published_at")
-  aiGenerated       Boolean       @default(false) @map("ai_generated")
-  isCard            Boolean       @default(false) @map("is_card")
-  sourceAuthor      String?       @map("source_author")
+  youtubeId              String?              @map("youtube_id")
+  rewrittenContent       String               @map("rewritten_content")
+  originalUrl            String               @map("original_url")
+  sourceName             String               @map("source_name")
+  categoryId             String?              @map("category_id")
+  category               Category?            @relation(fields: [categoryId], references: [id])
+  sourceId               String?              @map("source_id")
+  source                 Source?              @relation(fields: [sourceId], references: [id])
+  status                 ArticleStatus        @default(draft)
+  publishedAt            DateTime?            @map("published_at")
+  aiGenerated            Boolean              @default(false) @map("ai_generated")
+  isCard                 Boolean              @default(false) @map("is_card")
+  sourceAuthor           String?              @map("source_author")
   // JSON of the title/excerpt/text this article had before it was rewritten
   // with the universal writing pipeline, so the change can be undone.
-  legacyContent     String?       @map("legacy_content")
+  legacyContent          String?              @map("legacy_content")
   // JSON record of how the text was made: source address and time, the facts
   // it was written from, the overlap with the original and the checks passed.
-  evidence          String?
-  isHero            Boolean       @default(false) @map("is_hero")
-  isFeatured        Boolean       @default(false) @map("is_featured")
-  isOriginal        Boolean       @default(false) @map("is_original")
-  photos            ArticlePhoto[]
+  evidence               String?
+  isHero                 Boolean              @default(false) @map("is_hero")
+  isFeatured             Boolean              @default(false) @map("is_featured")
+  isOriginal             Boolean              @default(false) @map("is_original")
+  photos                 ArticlePhoto[]
   // Events this story reports on (how they went), see Event.coverageArticle.
-  coveredEvents     Event[]
-  createdAt         DateTime      @default(now()) @map("created_at")
-  updatedAt         DateTime      @updatedAt @map("updated_at")
+  coveredEvents          Event[]
+  realistimoSnapshots    RealistimoSnapshot[]
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -287,22 +288,22 @@ model MarketPriceStat {
 }
 
 model StockPhoto {
-  id         String    @id @default(cuid())
-  imageUrl   String    @map("image_url")
-  categoryId String?   @map("category_id")
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  lastUsedAt DateTime? @map("last_used_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
+  id                String    @id @default(cuid())
+  imageUrl          String    @map("image_url")
+  categoryId        String?   @map("category_id")
+  category          Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  lastUsedAt        DateTime? @map("last_used_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
   // Photographer credit for pictures taken from Unsplash (their API rules
   // require it next to the photo); empty for our own uploads.
-  attributionName String? @map("attribution_name")
-  attributionUrl  String? @map("attribution_url")
-  attributionSource String? @map("attribution_source")
+  attributionName   String?   @map("attribution_name")
+  attributionUrl    String?   @map("attribution_url")
+  attributionSource String?   @map("attribution_source")
   // Town the photo shows, e.g. "Пловдив". Such a photo goes only on stories
   // whose headline names that town.
-  city            String? @map("city")
+  city              String?   @map("city")
   // The link the photo was taken from (Wikimedia page or a friend's site).
-  sourceUrl       String? @map("source_url")
+  sourceUrl         String?   @map("source_url")
 
   @@index([categoryId, lastUsedAt])
   @@map("stock_photos")
@@ -328,17 +329,17 @@ model NewsletterSend {
 }
 
 model AdBanner {
-  id         String     @id @default(cuid())
-  name       String
-  imageUrl   String?    @map("image_url")
-  htmlCode   String?    @map("html_code")
-  targetUrl  String?    @map("target_url")
-  position   AdPosition
-  startDate  DateTime?  @map("start_date")
-  endDate    DateTime?  @map("end_date")
-  active     Boolean    @default(true)
-  impressions Int       @default(0)
-  clicks     Int        @default(0)
+  id          String     @id @default(cuid())
+  name        String
+  imageUrl    String?    @map("image_url")
+  htmlCode    String?    @map("html_code")
+  targetUrl   String?    @map("target_url")
+  position    AdPosition
+  startDate   DateTime?  @map("start_date")
+  endDate     DateTime?  @map("end_date")
+  active      Boolean    @default(true)
+  impressions Int        @default(0)
+  clicks      Int        @default(0)
 
   @@index([position, active])
   @@map("ad_banners")
@@ -380,4 +381,19 @@ model Event {
 
   @@index([published, startsOn])
   @@map("events")
+}
+
+// Realistimo's monthly figures for the Plovdiv neighbourhood boxes (decided 22.12.2026).
+// Saved by scripts/realistimo.ts from their public MCP; the site shows the newest
+// one whose story is published, so the boxes change only when the owner publishes.
+model RealistimoSnapshot {
+  id        String   @id @default(cuid())
+  // Index edition, YYYY-MM.
+  month     String   @unique
+  data      Json
+  articleId String?  @map("article_id")
+  article   Article? @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("realistimo_snapshots")
 }

@@ -11,7 +11,7 @@ import UpcomingEvents from "@/components/home/UpcomingEvents";
 import Rotator from "@/components/home/Rotator";
 import PlovdivRentBox from "@/components/home/PlovdivRentBox";
 import PlovdivNeighbourhoods from "@/components/home/PlovdivNeighbourhoods";
-import { realistimoFresh } from "@/lib/realistimo-data";
+import { getRealistimo } from "@/lib/realistimo-data";
 import { getLatestPublished, getHeroArticle, getPublishedByCategorySlug } from "@/lib/queries";
 import { estimateReadMinutes, formatArticleDate } from "@/lib/article-helpers";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
-  const [latest, heroArticle, marketArticles, worldArticles, investmentArticles, designArticles, regulationArticles, financeArticles] =
+  const [latest, heroArticle, marketArticles, worldArticles, investmentArticles, designArticles, regulationArticles, financeArticles, realistimo] =
     await Promise.all([
       getLatestPublished(30),
       getHeroArticle(),
@@ -33,6 +33,7 @@ export default async function Home() {
       getPublishedByCategorySlug("saveti-dizain"),
       getPublishedByCategorySlug("regulatsii-zakoni"),
       getPublishedByCategorySlug("ipoteki-finansirane"),
+      getRealistimo(),
     ]);
 
   if (latest.length === 0) {
@@ -87,13 +88,13 @@ export default async function Home() {
         lead={{ ...toCard(lead), imageStats: parseImageStats(lead.imageStats) }}
         leadExtra={
           // Realistimo's rent by neighbourhood first, then alo.bg's week, every 12 seconds (decided 22.12.2026).
-          realistimoFresh() ? (
+          realistimo ? (
             <div className="border-t border-foreground/60 pt-3">
               <Rotator
                 variant="tabs"
                 interval={12000}
                 labels={["Квартали", "Градове"]}
-                slides={[<PlovdivRentBox key="rent" />, <PlovdivThisWeek key="week" framed={false} />]}
+                slides={[<PlovdivRentBox key="rent" data={realistimo} />, <PlovdivThisWeek key="week" framed={false} />]}
               />
             </div>
           ) : (
@@ -107,7 +108,7 @@ export default async function Home() {
 
       <MarketInNumbers />
 
-      <PlovdivNeighbourhoods />
+      <PlovdivNeighbourhoods data={realistimo} />
 
       <UpcomingEvents />
 
