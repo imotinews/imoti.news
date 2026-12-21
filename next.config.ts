@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
+      {
+        // Stills of the YouTube videos in the Видео section.
+        protocol: "https",
+        hostname: "i.ytimg.com",
+      },
     ],
   },
   // Category addresses from an earlier version of the site that Google still

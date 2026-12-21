@@ -5,6 +5,8 @@ import Container from "@/components/layout/Container";
 import AdSlotContainer from "@/components/ads/AdSlotContainer";
 import NewsletterForm from "@/components/layout/NewsletterForm";
 import ArticleImage from "@/components/articles/ArticleImage";
+import YouTubePlayer from "@/components/video/YouTubePlayer";
+import { youtubeWatchUrl } from "@/lib/youtube";
 import ImageStats from "@/components/articles/ImageStat";
 import { parseImageStats } from "@/lib/image-stats";
 import ArticleCard from "@/components/articles/ArticleCard";
@@ -138,7 +140,19 @@ export default async function ArticlePage({
             <ShareIcons url={articleUrl} title={article.title} />
           </div>
 
-          {article.imageUrl && (
+          {article.youtubeId && (
+            <figure className="mt-6">
+              <YouTubePlayer id={article.youtubeId} title={article.title} />
+              <figcaption className="mt-2 text-sm text-muted-foreground">
+                Видео:{" "}
+                <a href={youtubeWatchUrl(article.youtubeId)} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                  {article.sourceName.replace(/\s*\(YouTube\)$/, "")} в YouTube
+                </a>
+              </figcaption>
+            </figure>
+          )}
+
+          {article.imageUrl && !article.youtubeId && (
             <figure className="mt-6">
               <div className="relative aspect-[16/9] w-full overflow-hidden">
                 <ArticleImage src={article.imageUrl} alt={article.title} sizes="(min-width: 1024px) 66vw, 100vw" />

@@ -52,6 +52,8 @@ export default async function Header() {
     return ai - bi;
   });
 
+  const hasVideo = (await prisma.article.count({ where: { ...live(), youtubeId: { not: null } } })) > 0;
+
   return (
     <header>
       <MarketTicker />
@@ -102,6 +104,11 @@ export default async function Header() {
               {category.name}
             </Link>
           ))}
+          {hasVideo && (
+            <Link href="/video" className="border-b-[3px] border-transparent pb-2.5 hover:border-primary">
+              Видео
+            </Link>
+          )}
         </nav>
       </Container>
     </header>

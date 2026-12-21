@@ -4,6 +4,7 @@ export type ArticleFormValues = {
   categoryId: string | null;
   sourceName: string;
   originalUrl: string;
+  youtubeUrl?: string;
   status: "draft" | "published";
 };
 
@@ -93,6 +94,23 @@ export default function ArticleForm({
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
           />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="youtubeUrl" className="mb-1 block text-sm font-medium text-foreground">
+          YouTube видео (по желание)
+        </label>
+        <input
+          id="youtubeUrl"
+          name="youtubeUrl"
+          type="url"
+          placeholder="https://www.youtube.com/watch?v=..."
+          defaultValue={defaultValues?.youtubeUrl}
+          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+        />
+        <p className="mt-1 text-xs text-muted-foreground">
+          Видеото се показва в статията и в раздел „Видео“. Празно: без видео.
+        </p>
       </div>
 
       <div>

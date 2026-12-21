@@ -61,6 +61,7 @@ const BODY_MIN_HITS = 2;
 // 18.12.2026), with the bill's sponsors and committees from the Parliament's own
 // API. Nothing is written or published from it automatically.
 const PARLIAMENT_FEED = "parliament.bg/feed/";
+const YOUTUBE_FEED = "youtube.com/feeds/videos.xml";
 const PARLIAMENT_TOPICS =
   /имот|жилищ|наем|ипотек|строител|строеж|кадаст|устройство на територията|устройство на черноморското|етажната собственост|общинската собственост|държавната собственост|закона за собствеността|местните данъци|добавената стойност|доходите на физическите лица|енергийната ефективност|камарите на архитектите|нотариус|вписван|отчужд|концеси/i;
 
@@ -238,6 +239,21 @@ async function collectNews() {
           if (similar) {
             count.similar += 1;
             await mark({ status: "similar_duplicate", errorMessage: `Прилича на: ${similar}` });
+            continue;
+          }
+          // YouTube channels (decided 21.12.2026): full episodes go to video.txt for
+          // the morning task, which has Gemini watch them (video-summary.ts) and
+          // writes the summary as this item's original. Shorts are skipped.
+          if (source.url.includes(YOUTUBE_FEED)) {
+            if (item.url.includes("/shorts/")) {
+              count.filtered += 1;
+              await mark({ status: "irrelevant", errorMessage: "YouTube short" });
+              continue;
+            }
+            const date = item.publishedAt ? item.publishedAt.toLocaleDateString("bg-BG", { day: "numeric", month: "long" }) : "";
+            appendFileSync(path.join(folder, "video.txt"), `${id} | ${source.name} | ${date} | ${item.title} | ${item.url}\n`, "utf8");
+            count.radar += 1;
+            await mark({ status: "signal", errorMessage: "Видео: в сутрешния отчет" });
             continue;
           }
           if (source.url.includes(PARLIAMENT_FEED)) {

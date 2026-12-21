@@ -15,6 +15,7 @@ import { applyCategoryStockPhotoFallback } from "@/lib/actions/stock-photo-fallb
 import { fetchPhotoFromLink } from "@/lib/images/from-link";
 import { makeImageStat, statMissingFromText, type ImageStat } from "@/lib/image-stats";
 import { Prisma } from "@prisma/client";
+import { youtubeIdFrom } from "@/lib/youtube";
 
 async function requireAdmin() {
   const session = await auth();
@@ -29,6 +30,15 @@ function parseContent(raw: string): string {
     .map((line) => line.trim())
     .filter(Boolean)
     .join("\n");
+}
+
+// The YouTube field of the article form: a link, or empty for no video.
+function youtubeFields(formData: FormData) {
+  const raw = String(formData.get("youtubeUrl") ?? "").trim();
+  if (!raw) return { youtubeId: null };
+  const youtubeId = youtubeIdFrom(raw);
+  if (!youtubeId) throw new Error("Линкът към видеото не е от YouTube.");
+  return { youtubeId };
 }
 
 export async function createArticle(formData: FormData) {
@@ -56,6 +66,7 @@ export async function createArticle(formData: FormData) {
       sourceName,
       originalUrl,
       categoryId,
+      ...youtubeFields(formData),
       status,
       aiGenerated: false,
       publishedAt: status === "published" ? new Date() : null,
@@ -97,6 +108,7 @@ export async function updateArticle(id: string, formData: FormData) {
       sourceName,
       originalUrl,
       categoryId,
+      ...youtubeFields(formData),
       status,
       // A hidden article keeps its first publication date for when it returns.
       publishedAt:

@@ -8,6 +8,7 @@ import ArticleImagePanel from "@/components/admin/ArticleImagePanel";
 import ArticleGalleryPanel from "@/components/admin/ArticleGalleryPanel";
 import ArticleActionsPanel from "@/components/admin/ArticleActionsPanel";
 import ArticlePlacementPanel from "@/components/admin/ArticlePlacementPanel";
+import { youtubeWatchUrl } from "@/lib/youtube";
 
 export default async function EditArticlePage({
   params,
@@ -48,6 +49,7 @@ export default async function EditArticlePage({
               categoryId: article.categoryId,
               sourceName: article.sourceName,
               originalUrl: article.originalUrl,
+              youtubeUrl: article.youtubeId ? youtubeWatchUrl(article.youtubeId) : "",
               status: article.status,
             }}
           />

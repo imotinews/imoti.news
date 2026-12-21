@@ -19,6 +19,9 @@
 //       the picture, e.g. "+15,5% | цени на жилищата за година | Евростат".
 //       Up to three such lines. Each number must appear in the text, or the
 //       draft is not saved.)
+//   video: <YouTube link>   (optional: the story is about this video; it is
+//       shown as a player on the story and listed in the Видео section. The
+//       original for the check is the summary from video-summary.ts.)
 //
 // Every saved draft keeps an evidence record: source, link, check results,
 // corrections and a copy of the original text as it was when it was read.
@@ -28,6 +31,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { prisma } from "../src/lib/prisma";
 import { deriveExcerpt, generateUniqueSlug } from "../src/lib/article-helpers";
+import { youtubeIdFrom, youtubeThumbnail } from "../src/lib/youtube";
 
 const recordOnly = process.argv.includes("--record");
 
@@ -104,8 +108,13 @@ async function save(file: string) {
   const missingStat = statMissingFromText(stats, `${title} ${content}`);
   if (missingStat) throw new Error(`stat: числото ${missingStat} го няма в текста`);
   const statData = stats.length > 0 ? { imageStats: stats } : {};
+  const videoField = field("video");
+  const youtubeId = youtubeIdFrom(videoField);
+  if (videoField && !youtubeId) throw new Error(`video: не е YouTube линк (${videoField})`);
   const imageData = {
     ...(imageUrl ? { imageUrl, imageAttributionName: null, imageAttributionUrl: null } : {}),
+    // A video story uses the video's own still in lists, unless a photo was chosen.
+    ...(youtubeId ? { youtubeId, ...(imageUrl ? {} : { imageUrl: youtubeThumbnail(youtubeId) }) } : {}),
     ...statData,
   };
 
