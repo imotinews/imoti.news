@@ -97,9 +97,10 @@ export default async function Header() {
 
         <nav
           aria-label="Раздели"
-          className="no-scrollbar flex gap-6 overflow-x-auto whitespace-nowrap border-y border-border pt-3 text-[14px] font-bold uppercase tracking-[0.06em] lg:justify-center lg:gap-9"
+          className="no-scrollbar flex gap-6 overflow-x-auto whitespace-nowrap border-y border-border pt-3 text-[14px] font-bold uppercase tracking-[0.06em] lg:justify-center-safe lg:gap-4 lg:text-[13px] lg:tracking-[0.02em] xl:gap-6 xl:text-[14px] xl:tracking-[0.06em]"
         >
-          <Link href="/" className="border-b-[3px] border-transparent pb-2.5 hover:border-primary">
+          {/* On mid-size screens the masthead is the way home: the row must fit (22.12.2026). */}
+          <Link href="/" className="border-b-[3px] border-transparent pb-2.5 hover:border-primary lg:hidden xl:block">
             Начало
           </Link>
           {categories.map((category) => (
