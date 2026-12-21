@@ -8,6 +8,10 @@ import NewsletterBlock from "@/components/home/NewsletterBlock";
 import SectionRule from "@/components/home/SectionRule";
 import MarketInNumbers from "@/components/home/MarketInNumbers";
 import UpcomingEvents from "@/components/home/UpcomingEvents";
+import Rotator from "@/components/home/Rotator";
+import PlovdivRentBox from "@/components/home/PlovdivRentBox";
+import PlovdivNeighbourhoods from "@/components/home/PlovdivNeighbourhoods";
+import { realistimoFresh } from "@/lib/realistimo-data";
 import { getLatestPublished, getHeroArticle, getPublishedByCategorySlug } from "@/lib/queries";
 import { estimateReadMinutes, formatArticleDate } from "@/lib/article-helpers";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
@@ -81,13 +85,29 @@ export default async function Home() {
     <>
       <HeroSection
         lead={{ ...toCard(lead), imageStats: parseImageStats(lead.imageStats) }}
-        leadExtra={<PlovdivThisWeek />}
+        leadExtra={
+          // Realistimo's rent by neighbourhood first, then alo.bg's week, every 12 seconds (decided 22.12.2026).
+          realistimoFresh() ? (
+            <div className="border-t border-foreground/60 pt-3">
+              <Rotator
+                variant="tabs"
+                interval={12000}
+                labels={["Квартали", "Градове"]}
+                slides={[<PlovdivRentBox key="rent" />, <PlovdivThisWeek key="week" framed={false} />]}
+              />
+            </div>
+          ) : (
+            <PlovdivThisWeek />
+          )
+        }
         latest={latestList.map(toCard)}
         row={heroRow.map(toCard)}
         textList={textList.map(toCard)}
       />
 
       <MarketInNumbers />
+
+      <PlovdivNeighbourhoods />
 
       <UpcomingEvents />
 

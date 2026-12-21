@@ -20,14 +20,15 @@ const COMPARED = ["София", "Варна", "Бургас", "Пловдив", 
 // Variant В (chosen 18.12): Plovdiv's price this week, and short bars showing
 // where Plovdiv stands against the big cities. All figures are alo.bg's own
 // whole-city averages; the full list of 27 cities is on /ceni-po-gradove.
-export default async function PlovdivThisWeek() {
+// framed: its own top rule; off when it sits inside the rotating box, which has one.
+export default async function PlovdivThisWeek({ framed = true }: { framed?: boolean } = {}) {
   const [city, cities, years] = await Promise.all([getPlovdivCityWide(), getAllCityPrices(), getYearChanges()]);
   if (!city) return null;
   const compared = cities.filter((c) => COMPARED.includes(c.city));
   const top = Math.max(...compared.map((c) => c.all));
 
   return (
-    <div className="border-t border-foreground/60 pt-3">
+    <div className={framed ? "border-t border-foreground/60 pt-3" : ""}>
       <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Пловдив тази седмица</p>
       <div className="mt-1.5 flex items-baseline gap-2">
         <b className="font-serif text-[22px] font-semibold leading-none">{perSqm(city.all.value)}</b>
