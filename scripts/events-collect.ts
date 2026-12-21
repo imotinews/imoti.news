@@ -21,6 +21,7 @@ const PAGES: { id: string; name: string; url: string }[] = [
   { id: "brokerpro", name: "BrokerPRO (брокерска конференция)", url: "https://brokerpro.bg/" },
   { id: "igratanaimotite", name: "Играта на имотите", url: "https://igratanaimotite.com/" },
   { id: "investpro", name: "InvestPRO Conf", url: "https://conf.investpro.bg/" },
+  { id: "grm", name: "GRM (Градът Медиа Груп) — календар", url: "https://www.grm.media/homepage-bg/" },
   { id: "residentialexpo", name: "Residential Expo (Paradise Mall)", url: "https://residentialexpo.bg/" },
   { id: "bif", name: "BIF — Building Innovation Forum", url: "https://bif.bg/" },
   { id: "bauacademy", name: "BAU Academy — календар", url: "https://bauacademy.bg/calendar/" },
