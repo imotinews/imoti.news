@@ -42,7 +42,7 @@ export const REALISTIMO = {
     ] as StatsHood[],
   },
   // Slug of our monthly story about these figures; the boxes link to it when set.
-  articleSlug: null as string | null,
+  articleSlug: "tsentar-e-nay-skapiyat-kvartal-v-plovdiv-zaharna-fabrika-poskapva-nay-mnogo-za-m" as string | null,
 };
 
 // Hidden when the figures were not refreshed for about two months.
