@@ -7,6 +7,7 @@ import OriginalsSection from "@/components/home/OriginalsSection";
 import NewsletterBlock from "@/components/home/NewsletterBlock";
 import SectionRule from "@/components/home/SectionRule";
 import MarketInNumbers from "@/components/home/MarketInNumbers";
+import UpcomingEvents from "@/components/home/UpcomingEvents";
 import { getLatestPublished, getHeroArticle, getPublishedByCategorySlug } from "@/lib/queries";
 import { estimateReadMinutes, formatArticleDate } from "@/lib/article-helpers";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
@@ -87,6 +88,8 @@ export default async function Home() {
       />
 
       <MarketInNumbers />
+
+      <UpcomingEvents />
 
       <OriginalsSection />
 
