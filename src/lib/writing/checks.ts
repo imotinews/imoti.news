@@ -11,6 +11,8 @@ export function extractNumbers(text: string): string[] {
 // Numbers in the written text that do not appear anywhere in the facts.
 export function unknownNumbers(text: string, factsText: string): string[] {
   const allowed = new Set(extractNumbers(factsText));
+  // English sources write thousands with commas: "1,498" is 1498.
+  for (const m of factsText.match(/\b\d{1,3}(?:,\d{3})+\b/g) ?? []) allowed.add(m.replace(/,/g, ""));
   return [...new Set(extractNumbers(text).filter((n) => !allowed.has(n)))];
 }
 
