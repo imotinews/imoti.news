@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Container from "@/components/layout/Container";
 import { prisma } from "@/lib/prisma";
+import { live } from "@/lib/live";
 import { formatEventDates, monthHeading, sofiaToday, upcomingEvents } from "@/lib/events";
 import { siteUrl } from "@/lib/newsletter/resend-client";
 
@@ -26,7 +27,8 @@ async function loadEvents() {
     prisma.event.findMany({
       where: {
         published: true,
-        coverageArticleId: { not: null },
+        // Only stories that are on the site.
+        coverageArticle: { is: live() },
         OR: [{ endsOn: { lt: today } }, { endsOn: null, startsOn: { lt: today } }],
       },
       include: { coverageArticle: { select: { slug: true, title: true } } },
