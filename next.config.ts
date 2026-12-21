@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
       { source: "/kategoriya/analizi-pazar", destination: "/kategoriya/pazar-na-imoti", permanent: true },
       { source: "/kategoriya/regulacii-pravni", destination: "/kategoriya/regulatsii-zakoni", permanent: true },
       { source: "/kategoriya/biznes-imoti", destination: "/kategoriya/investitsii", permanent: true },
+      // 22.12.2026: Събития became the calendar of upcoming events; its news moved to Бранш.
+      { source: "/kategoriya/sabitiya", destination: "/sabitiya", permanent: true },
     ];
   },
   experimental: {

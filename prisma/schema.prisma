@@ -181,6 +181,8 @@ model Article {
   isFeatured        Boolean       @default(false) @map("is_featured")
   isOriginal        Boolean       @default(false) @map("is_original")
   photos            ArticlePhoto[]
+  // Events this story reports on (how they went), see Event.coverageArticle.
+  coveredEvents     Event[]
   createdAt         DateTime      @default(now()) @map("created_at")
   updatedAt         DateTime      @updatedAt @map("updated_at")
 
@@ -350,4 +352,32 @@ model AdminUser {
   createdAt    DateTime  @default(now()) @map("created_at")
 
   @@map("admin_users")
+}
+
+// Calendar of upcoming industry events (decided 22.12.2026): the "Събития" page.
+// Not articles: an event has dates, a place and registration. After it ends, a
+// story about how it went (category Бранш) can be linked as its coverage.
+model Event {
+  id                String    @id @default(cuid())
+  title             String
+  startsOn          DateTime  @map("starts_on") @db.Date
+  endsOn            DateTime? @map("ends_on") @db.Date
+  // Free text, e.g. "10:00 – 17:00".
+  time              String?
+  city              String?
+  venue             String?
+  organizer         String?
+  description       String?
+  url               String?
+  registrationUrl   String?   @map("registration_url")
+  published         Boolean   @default(false)
+  // Paid placement: shown first and marked as advertising.
+  promoted          Boolean   @default(false)
+  coverageArticleId String?   @map("coverage_article_id")
+  coverageArticle   Article?  @relation(fields: [coverageArticleId], references: [id], onDelete: SetNull)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@index([published, startsOn])
+  @@map("events")
 }

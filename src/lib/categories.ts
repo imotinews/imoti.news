@@ -16,6 +16,6 @@ export const CATEGORIES: SeedCategory[] = [
   { slug: "investitsii", name: "Инвестиции" },
   { slug: "mezhdunarodni-pazari", name: "Международни пазари" },
   { slug: "saveti-dizain", name: "Съвети и дизайн" },
-  { slug: "sabitiya", name: "Събития" },
+  { slug: "bransh", name: "Бранш" },
   { slug: "galerii", name: "Галерии", scrapable: false },
 ];

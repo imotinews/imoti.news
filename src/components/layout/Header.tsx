@@ -4,6 +4,7 @@ import MobileMenu from "./MobileMenu";
 import { prisma } from "@/lib/prisma";
 import MarketTicker from "./MarketTicker";
 import { live } from "@/lib/live";
+import { upcomingEvents } from "@/lib/events";
 
 const CATEGORY_NAV_ORDER = [
   "pazar-na-imoti",
@@ -13,7 +14,7 @@ const CATEGORY_NAV_ORDER = [
   "investitsii",
   "mezhdunarodni-pazari",
   "saveti-dizain",
-  "sabitiya",
+  "bransh",
   "galerii",
 ];
 
@@ -53,6 +54,12 @@ export default async function Header() {
   });
 
   const hasVideo = (await prisma.article.count({ where: { ...live(), youtubeId: { not: null } } })) > 0;
+  // Събития (the calendar) shows once there is an upcoming event on the site.
+  const hasEvents = (await prisma.event.count({ where: upcomingEvents() })) > 0;
+  const extraLinks = [
+    ...(hasEvents ? [{ href: "/sabitiya", label: "Събития" }] : []),
+    ...(hasVideo ? [{ href: "/video", label: "Видео" }] : []),
+  ];
 
   return (
     <header>
@@ -60,7 +67,7 @@ export default async function Header() {
       <Container>
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4 sm:grid-cols-[1fr_auto_1fr] sm:py-5">
           <div className="flex items-center gap-4 text-[15px] font-semibold">
-            <MobileMenu categories={categories} />
+            <MobileMenu categories={categories} extraLinks={extraLinks} />
             <Link href="/tarsene" className="hidden items-center gap-2 hover:text-primary sm:flex">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
@@ -104,11 +111,11 @@ export default async function Header() {
               {category.name}
             </Link>
           ))}
-          {hasVideo && (
-            <Link href="/video" className="border-b-[3px] border-transparent pb-2.5 hover:border-primary">
-              Видео
+          {extraLinks.map((link) => (
+            <Link key={link.href} href={link.href} className="border-b-[3px] border-transparent pb-2.5 hover:border-primary">
+              {link.label}
             </Link>
-          )}
+          ))}
         </nav>
       </Container>
     </header>

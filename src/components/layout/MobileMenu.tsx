@@ -5,7 +5,13 @@ import Link from "next/link";
 
 type Category = { slug: string; name: string };
 
-export default function MobileMenu({ categories }: { categories: Category[] }) {
+export default function MobileMenu({
+  categories,
+  extraLinks = [],
+}: {
+  categories: Category[];
+  extraLinks?: { href: string; label: string }[];
+}) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -42,6 +48,16 @@ export default function MobileMenu({ categories }: { categories: Category[] }) {
                 className="py-2 font-serif text-lg font-semibold hover:text-primary"
               >
                 {category.name}
+              </Link>
+            ))}
+            {extraLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={close}
+                className="py-2 font-serif text-lg font-semibold hover:text-primary"
+              >
+                {link.label}
               </Link>
             ))}
             <div className="my-2 border-t border-border" />
