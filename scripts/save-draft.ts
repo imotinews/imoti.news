@@ -173,6 +173,9 @@ async function save(file: string) {
   }
   if (existing) throw new Error("Вече има новина от този линк.");
 
+  // Links Ivaylo forwards are filed under a "sent by Ivaylo" source; the
+  // byline must name the real publisher, from the draft's source: line.
+  const sourceName = claim.source.name.startsWith("Изпратено от") && field("source") ? field("source") : claim.source.name;
   const article = await prisma.article.create({
     data: {
       slug: await generateUniqueSlug(title),
@@ -180,12 +183,12 @@ async function save(file: string) {
       excerpt: deriveExcerpt(content),
       rewrittenContent: content,
       originalUrl: claim.url,
-      sourceName: claim.source.name,
+      sourceName,
       sourceId: claim.sourceId,
       categoryId: category.id,
       status: "draft",
       aiGenerated: true,
-      evidence: evidenceFor(claim.source.name, claim.url, new Date()),
+      evidence: evidenceFor(sourceName, claim.url, new Date()),
       ...imageData,
     },
   });
