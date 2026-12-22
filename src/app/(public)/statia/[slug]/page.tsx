@@ -44,6 +44,10 @@ export async function generateMetadata({
 
   const description = article.excerpt ?? article.rewrittenContent.slice(0, 160);
   const url = siteUrl(`/statia/${article.slug}`);
+  // Share picture: the story's own photo, else a card with the headline.
+  const image = article.imageUrl
+    ? { url: article.imageUrl, alt: article.title }
+    : { url: siteUrl(`/statia/${article.slug}/karta`), width: 1200, height: 630, alt: article.title };
 
   return {
     title: article.title,
@@ -56,11 +60,13 @@ export async function generateMetadata({
       url,
       publishedTime: article.publishedAt?.toISOString(),
       section: article.category?.name,
+      images: [image],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: article.title,
       description,
+      images: [image],
     },
   };
 }
