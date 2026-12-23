@@ -407,3 +407,16 @@ model RealistimoSnapshot {
 
   @@map("realistimo_snapshots")
 }
+
+// NSI's quarterly house price index from real sales (decided 24.12.2026): the
+// change against the same quarter a year earlier, in per cent, for the six big
+// cities, the six statistical regions and the whole country. One row per
+// quarter ("2026-Q3"); data is NsiHousingData (src/lib/nsi-hpi.ts).
+model NsiHousingIndex {
+  id        String   @id @default(cuid())
+  quarter   String   @unique
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("nsi_housing_index")
+}

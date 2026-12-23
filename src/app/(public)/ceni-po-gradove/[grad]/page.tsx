@@ -15,6 +15,7 @@ import {
   perSqm,
 } from "@/lib/market-ticker";
 import { siteUrl } from "@/lib/newsletter/resend-client";
+import { NSI_PAGES, NSI_REGION_OF, getNsiLatest, quarterLabel, type NsiChange } from "@/lib/nsi-hpi";
 
 export const dynamic = "force-dynamic";
 
@@ -68,14 +69,18 @@ export default async function CityPage({ params }: Props) {
   const isPlovdiv = city.name === "Пловдив";
   const compare = isPlovdiv ? ["Пловдив", "София"] : city.name === "София" ? ["София", "Пловдив"] : [city.name, "Пловдив", "София"];
 
-  const [prices, years, tenYears, history, news, districts] = await Promise.all([
+  const [prices, years, tenYears, history, news, districts, nsi] = await Promise.all([
     getAllCityPrices(),
     getYearChanges(),
     getLongChange(city.name, 10),
     getPriceHistory(compare),
     getCityNews(city.name),
     isPlovdiv ? getAloDistricts() : Promise.resolve([]),
+    getNsiLatest(),
   ]);
+  const nsiOwn = nsi?.cities[city.name] ?? null;
+  const region = NSI_REGION_OF[city.name];
+  const nsiArea: NsiChange | null = nsiOwn ?? (region ? nsi?.regions[region] ?? null : null);
   const rank = prices.findIndex((p) => p.city === city.name);
   const own = rank >= 0 ? prices[rank] : null;
   const year = years.get(city.name);
@@ -129,6 +134,50 @@ export default async function CityPage({ params }: Props) {
               </span>
             )}
           </Tile>
+        </section>
+      )}
+
+      {nsi && nsiArea && (
+        <section className="border-t border-border py-6">
+          <h2 className="font-serif text-[24px] font-bold leading-tight sm:text-[28px]">Цените по реални сделки (НСИ)</h2>
+          <p className="mt-2 max-w-[780px] text-[16px] leading-relaxed text-[#3d3833]">
+            {nsiOwn ? (
+              <>
+                По данни на НСИ от вписаните сделки цените на жилищата {inCity(city.name)} са{" "}
+                <b>{nsiArea.all != null ? pct(nsiArea.all) : "–"}</b> спрямо година по-рано ({quarterLabel(nsi.quarter)}).
+              </>
+            ) : (
+              <>
+                НСИ не дава отделни данни за {city.name}. В {region} район, в който е градът, цените по вписаните сделки са{" "}
+                <b>{nsiArea.all != null ? pct(nsiArea.all) : "–"}</b> спрямо година по-рано ({quarterLabel(nsi.quarter)}).
+              </>
+            )}
+            {nsi.country?.all != null && <> За цялата страна: {pct(nsi.country.all)}.</>}
+          </p>
+          <div className="mt-4 grid max-w-[560px] grid-cols-3 gap-x-6">
+            {(
+              [
+                ["Всички жилища", nsiArea.all],
+                ["Нови", nsiArea.new],
+                ["Съществуващи", nsiArea.existing],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="border-t-2 border-foreground pt-2">
+                <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">{label}</span>
+                <b className={`mt-1 block font-serif text-[26px] font-semibold leading-none ${value == null ? "text-muted-foreground" : ""}`}>
+                  {value != null ? pct(value) : "–"}
+                </b>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Източник:{" "}
+            <a href={nsiOwn ? NSI_PAGES.cities : NSI_PAGES.regions} className="underline hover:text-primary" rel="noopener" target="_blank">
+              НСИ, индекс на цените на жилищата
+            </a>
+            , промяна спрямо същото тримесечие година по-рано. Смята се от реалните сделки в имотния регистър, а не от обявите;
+            затова може да се различава от офертните цени по-горе.
+          </p>
         </section>
       )}
 
