@@ -22,7 +22,7 @@ export function Masthead({ small = false }: { small?: boolean }) {
   return (
     <span
       className={`whitespace-nowrap font-serif font-bold tracking-[0.07em] text-foreground ${
-        small ? "text-[26px]" : "text-[28px] sm:text-[36px] lg:text-[50px]"
+        small ? "text-[26px]" : "text-[25px] min-[400px]:text-[28px] sm:text-[36px] lg:text-[50px]"
       } leading-none`}
     >
       IMOTI
@@ -65,15 +65,16 @@ export default async function Header() {
     <header>
       <MarketTicker />
       <Container>
-        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4 sm:grid-cols-[1fr_auto_1fr] sm:py-5">
-          <div className="flex items-center gap-4 text-[15px] font-semibold">
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 py-4 sm:gap-3 sm:grid-cols-[1fr_auto_1fr] sm:py-5">
+          <div className="flex items-center gap-3 text-[15px] font-semibold sm:gap-4">
             <MobileMenu categories={categories} extraLinks={extraLinks} />
-            <Link href="/tarsene" className="hidden items-center gap-2 hover:text-primary sm:flex">
+            {/* On a phone only the magnifier, one tap to the search (23.12.2026). */}
+            <Link href="/tarsene" aria-label="Търсене" className="-m-2 flex items-center gap-2 p-2 hover:text-primary sm:m-0 sm:p-0">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m21 21-4.35-4.35" />
               </svg>
-              Търсене
+              <span className="hidden sm:inline">Търсене</span>
             </Link>
           </div>
 
@@ -88,7 +89,7 @@ export default async function Header() {
           <div className="flex items-center justify-end gap-5 text-[15px] font-semibold">
             <Link
               href="/#newsletter"
-              className="rounded-[3px] bg-foreground px-3 py-2 text-sm font-bold text-background hover:opacity-90 sm:px-4 sm:py-2.5"
+              className="rounded-[3px] bg-foreground px-2.5 py-2 text-sm font-bold text-background hover:opacity-90 sm:px-4 sm:py-2.5"
             >
               Бюлетин
             </Link>
