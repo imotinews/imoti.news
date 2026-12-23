@@ -185,6 +185,9 @@ async function save(file: string) {
       originalUrl: claim.url,
       sourceName,
       sourceId: claim.sourceId,
+      // Google News (23.12.2026): first-hand when the source itself is one, or the
+      // draft says so (a report, a press release to office@, an official site).
+      firstHand: claim.source.primary || /^да$/i.test(field("firsthand")),
       categoryId: category.id,
       status: "draft",
       aiGenerated: true,

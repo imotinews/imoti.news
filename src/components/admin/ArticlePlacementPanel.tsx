@@ -16,12 +16,14 @@ export default function ArticlePlacementPanel({
   isPublished,
   heroSince,
   isOriginal,
+  firstHand,
   statsCount,
 }: {
   articleId: string;
   isPublished: boolean;
   heroSince: Date | null;
   isOriginal: boolean;
+  firstHand: boolean;
   statsCount: number;
 }) {
   const active = isActiveLead(heroSince);
@@ -71,6 +73,16 @@ export default function ArticlePlacementPanel({
             Наша новина или анализ (imoti.news)
             <span className="block text-xs text-muted-foreground">
               Само за наши, не за преразказ: тогава не пише „по данни на …“. Тези са първи за водещите.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm text-foreground">
+          <input type="checkbox" name="firstHand" defaultChecked={firstHand || isOriginal} className="mt-0.5 h-4 w-4" />
+          <span>
+            За Google News: първоизточник
+            <span className="block text-xs text-muted-foreground">
+              Писана направо от източника (наш анализ, доклад, прессъобщение до нас, официален сайт), не от друга медия.
+              Слага се сама; махни я, ако е грешно.
             </span>
           </span>
         </label>

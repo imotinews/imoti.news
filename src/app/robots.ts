@@ -8,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/admin", "/api", "/potvardi", "/otpisvane"],
     },
-    sitemap: siteUrl("/sitemap.xml"),
+    sitemap: [siteUrl("/sitemap.xml"), siteUrl("/sitemap-news.xml")],
   };
 }

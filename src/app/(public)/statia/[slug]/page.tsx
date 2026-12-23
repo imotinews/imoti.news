@@ -53,6 +53,9 @@ export async function generateMetadata({
     title: article.title,
     description,
     alternates: { canonical: url },
+    // Google News gets only first-hand stories (decided 23.12.2026); retellings of
+    // other news sites stay in ordinary Google search, but not in Google News.
+    ...(article.firstHand ? {} : { other: { "googlebot-news": "noindex" } }),
     openGraph: {
       type: "article",
       title: article.title,

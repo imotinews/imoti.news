@@ -183,6 +183,7 @@ export default async function ArticlePreviewPage({
               articleId={article.id}
               isPublished={article.status === "published"}
               heroSince={article.heroSince}
+              firstHand={article.firstHand}
               statsCount={parseImageStats(article.imageStats).length}
               isOriginal={article.isOriginal}
             />

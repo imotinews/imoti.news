@@ -111,6 +111,9 @@ model Source {
   mode              SourceMode        @default(rewrite)
   contentType       SourceContentType @default(real_estate) @map("content_type")
   active            Boolean           @default(true)
+  // A first-hand source (the company, institution, report or channel itself), not
+  // another news site. Its stories go to Google News (decided 23.12.2026).
+  primary           Boolean           @default(false) @map("is_primary")
   lastCheckedAt     DateTime?         @map("last_checked_at")
   articles          Article[]
   scrapedUrls       ScrapedUrl[]
@@ -183,6 +186,10 @@ model Article {
   heroSince              DateTime?            @map("hero_since")
   isFeatured             Boolean              @default(false) @map("is_featured")
   isOriginal             Boolean              @default(false) @map("is_original")
+  // Written straight from the first-hand source (our analysis, a report, a press
+  // release, an official site, a channel), one step: imoti.news -> the source.
+  // Only these go to Google News; the rest carry googlebot-news noindex (23.12.2026).
+  firstHand              Boolean              @default(false) @map("first_hand")
   photos                 ArticlePhoto[]
   // Events this story reports on (how they went), see Event.coverageArticle.
   coveredEvents          Event[]

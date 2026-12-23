@@ -44,6 +44,18 @@ function dateLabel(date: Date) {
   });
 }
 
+function GoogleNewsBadge({ on }: { on: boolean }) {
+  if (!on) return null;
+  return (
+    <span
+      title="Първоизточник: отива в Google News"
+      className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800"
+    >
+      imoti.news · първоизточник
+    </span>
+  );
+}
+
 function RowActions({ id, status, stats }: { id: string; status: Status; stats: unknown }) {
   const canLead = parseImageStats(stats).length >= LEAD_STATS;
   return (
@@ -267,6 +279,7 @@ export default async function AdminArticlesPage({
                   </Link>
                   <div className="mt-0.5 text-xs text-muted-foreground">
                     {article.sourceName} · {article.category?.name ?? "без категория"} · {dateLabel(article.updatedAt)}
+                    <GoogleNewsBadge on={article.firstHand} />
                     {!article.imageUrl && <span className="text-amber-700"> · без снимка</span>}
                   </div>
                 </div>
@@ -336,6 +349,7 @@ export default async function AdminArticlesPage({
                 <td className="px-4 py-3 text-muted-foreground">
                   {article.sourceName}
                   {article.aiGenerated && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs">AI</span>}
+                  <GoogleNewsBadge on={article.firstHand} />
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">{article.category?.name ?? "—"}</td>
                 <td className="px-4 py-3">

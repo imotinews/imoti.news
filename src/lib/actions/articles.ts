@@ -357,7 +357,9 @@ export async function removeArticleImage(id: string) {
 export async function updateArticlePlacement(id: string, formData: FormData) {
   await requireAdmin();
   const isOriginal = formData.get("isOriginal") === "on";
-  await prisma.article.update({ where: { id }, data: { isOriginal } });
+  // Our own analysis is always first-hand (Google News, 23.12.2026).
+  const firstHand = isOriginal || formData.get("firstHand") === "on";
+  await prisma.article.update({ where: { id }, data: { isOriginal, firstHand } });
 
   revalidatePath("/admin/articles");
   revalidatePath(`/admin/articles/${id}`);
