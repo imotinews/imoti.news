@@ -1,3 +1,4 @@
+import { CITY_PAGES } from "@/lib/city-pages";
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/newsletter/resend-client";
@@ -23,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = [
     { url: siteUrl("/"), changeFrequency: "hourly", priority: 1 },
     { url: siteUrl("/ceni-po-gradove"), changeFrequency: "weekly", priority: 0.7 },
+    ...CITY_PAGES.map((c) => ({ url: siteUrl(`/ceni-po-gradove/${c.slug}`), changeFrequency: "weekly" as const, priority: 0.6 })),
     { url: siteUrl("/video"), changeFrequency: "daily", priority: 0.6 },
     { url: siteUrl("/sabitiya"), changeFrequency: "daily", priority: 0.6 },
     ...categories.map((category) => ({

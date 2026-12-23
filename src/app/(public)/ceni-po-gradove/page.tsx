@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { cityHref } from "@/lib/city-pages";
 import Container from "@/components/layout/Container";
 import PriceHistoryChart from "@/components/prices/PriceHistoryChart";
 import { FEW_LISTINGS, getAllCityPrices, getPriceHistory, getYearChanges, perSqm } from "@/lib/market-ticker";
@@ -92,7 +94,10 @@ export default async function CityPricesPage() {
                     className={`border-b border-border ${own ? "bg-primary/[0.07] font-bold" : ""} ${few ? "text-muted-foreground" : ""}`}
                   >
                     <td className="py-2 pr-2">
-                      {index + 1}. {c.city}
+                      {index + 1}.{" "}
+                      <Link href={cityHref(c.city)} className="underline decoration-border underline-offset-4 hover:text-primary hover:decoration-primary">
+                        {c.city}
+                      </Link>
                       {few && (
                         <span className="ml-1.5 whitespace-nowrap rounded-sm border border-border px-1.5 py-px text-[11px] font-medium">
                           малко обяви
