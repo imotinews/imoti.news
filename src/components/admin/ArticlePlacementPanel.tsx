@@ -1,5 +1,5 @@
 import { setArticleLead, updateArticlePlacement } from "@/lib/actions/articles";
-import { LEAD_DAYS, isActiveLead, leadUntil } from "@/lib/leads";
+import { LEAD_DAYS, LEAD_STATS, isActiveLead, leadUntil } from "@/lib/leads";
 
 function when(date: Date) {
   return date.toLocaleString("bg-BG", {
@@ -16,11 +16,13 @@ export default function ArticlePlacementPanel({
   isPublished,
   heroSince,
   isOriginal,
+  statsCount,
 }: {
   articleId: string;
   isPublished: boolean;
   heroSince: Date | null;
   isOriginal: boolean;
+  statsCount: number;
 }) {
   const active = isActiveLead(heroSince);
 
@@ -35,7 +37,11 @@ export default function ArticlePlacementPanel({
             ? `Водеща е до ${when(leadUntil(heroSince))}.`
             : `Отива на първо място за ${LEAD_DAYS} дни; другите се местят надолу.`}
         </p>
-        {isPublished ? (
+        {statsCount < LEAD_STATS ? (
+          <p className="mt-2 text-xs text-amber-700">
+            За водеща трябват {LEAD_STATS} числа върху снимката (сега: {statsCount}). Добави ги в „Числа върху снимката“.
+          </p>
+        ) : isPublished ? (
           <div className="mt-2 flex flex-wrap gap-2">
             <form action={setArticleLead.bind(null, articleId, true)}>
               <button

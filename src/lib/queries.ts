@@ -1,7 +1,9 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { live } from "@/lib/live";
-import { LEAD_ORIGINAL_DAYS, LEAD_SLOTS, daysAgo, leadCutoff, type LeadKind } from "@/lib/leads";
+import { Prisma } from "@prisma/client";
+import { CLAUDE_WRITER, LEAD_FILL_DAYS, LEAD_SLOTS, LEAD_STATS, daysAgo, leadCutoff, type LeadKind } from "@/lib/leads";
+import { parseImageStats } from "@/lib/image-stats";
 
 // Wrapped with React's cache() so generateMetadata and the page component
 // (which both need the same data) share a single DB round trip per request.
@@ -16,46 +18,46 @@ export const getLatestPublished = cache((limit?: number) => {
 });
 
 // The three stories of the lead carousel, in order, each with why it is there
-// (see lib/leads.ts). The owner's picks of the last two days first, newest
-// pick first; then our own stories, the newest market story and the newest
-// story, all with a picture.
+// (see lib/leads.ts): the owner's picks of the last two days, newest pick
+// first; then our stories of the last week with three figures, own analyses
+// first. Only when there is none at all, the newest story with a picture.
 export const getLeads = cache(async () => {
   const now = new Date();
   const withPicture = { ...live(), imageUrl: { not: null } };
-  const [pinned, originals, latest] = await Promise.all([
+  const hasStats = (row: { imageStats: unknown }) => parseImageStats(row.imageStats).length >= LEAD_STATS;
+  const [pinned, ours] = await Promise.all([
     prisma.article.findMany({
       where: { ...live(), heroSince: { gte: leadCutoff(now) } },
       include: { category: true },
       orderBy: { heroSince: "desc" },
-      take: LEAD_SLOTS,
+      take: 10,
     }),
     prisma.article.findMany({
-      where: { ...withPicture, isOriginal: true, publishedAt: { gte: daysAgo(LEAD_ORIGINAL_DAYS, now), lte: now } },
+      where: {
+        ...withPicture,
+        publishedAt: { gte: daysAgo(LEAD_FILL_DAYS, now), lte: now },
+        evidence: { contains: CLAUDE_WRITER },
+        imageStats: { not: Prisma.DbNull },
+      },
       include: { category: true },
       orderBy: { publishedAt: "desc" },
-      take: LEAD_SLOTS,
-    }),
-    prisma.article.findMany({
-      where: withPicture,
-      include: { category: true },
-      orderBy: { publishedAt: "desc" },
-      take: 20,
+      take: 60,
     }),
   ]);
-  const newest = latest[0]?.publishedAt?.getTime() ?? 0;
-  const market = latest.filter(
-    (row) => row.category?.slug === "pazar-na-imoti" && (row.publishedAt?.getTime() ?? 0) >= newest - 3 * 24 * 60 * 60 * 1000
-  );
-  const pool: { article: (typeof latest)[number]; kind: LeadKind }[] = [
-    ...pinned.map((article) => ({ article, kind: "pinned" as const })),
-    ...originals.map((article) => ({ article, kind: "original" as const })),
-    ...market.map((article) => ({ article, kind: "market" as const })),
-    ...latest.map((article) => ({ article, kind: "latest" as const })),
+  const withStats = ours.filter(hasStats);
+  const pool: { article: (typeof ours)[number]; kind: LeadKind }[] = [
+    ...pinned.filter(hasStats).map((article) => ({ article, kind: "pinned" as const })),
+    ...withStats.filter((row) => row.isOriginal).map((article) => ({ article, kind: "original" as const })),
+    ...withStats.map((article) => ({ article, kind: "ours" as const })),
   ];
   const leads: typeof pool = [];
   for (const item of pool) {
     if (leads.length >= LEAD_SLOTS) break;
     if (!leads.some((lead) => lead.article.id === item.article.id)) leads.push(item);
+  }
+  if (leads.length === 0) {
+    const newest = await prisma.article.findFirst({ where: withPicture, include: { category: true }, orderBy: { publishedAt: "desc" } });
+    if (newest) leads.push({ article: newest, kind: "latest" });
   }
   return leads;
 });

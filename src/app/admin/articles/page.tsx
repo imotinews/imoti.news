@@ -3,7 +3,8 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { deleteArticle, publishArticle, setArticleLead, unpublishArticle } from "@/lib/actions/articles";
 import { getLeads } from "@/lib/queries";
-import { LEAD_DAYS, LEAD_KIND_LABEL, leadUntil } from "@/lib/leads";
+import { CLAUDE_WRITER, LEAD_DAYS, LEAD_KIND_LABEL, LEAD_STATS, leadUntil } from "@/lib/leads";
+import { parseImageStats } from "@/lib/image-stats";
 import ArticleFilters from "@/components/admin/ArticleFilters";
 import {
   articleListHref,
@@ -17,7 +18,6 @@ import {
 const NO_CATEGORY = "none";
 // The list is cut here so it stays fast; the count above it says so.
 const MAX_ROWS = 300;
-const CLAUDE_WRITER = '"writer":"claude"';
 
 type Status = "draft" | "published";
 
@@ -44,10 +44,20 @@ function dateLabel(date: Date) {
   });
 }
 
-function RowActions({ id, status }: { id: string; status: Status }) {
+function RowActions({ id, status, stats }: { id: string; status: Status; stats: unknown }) {
+  const canLead = parseImageStats(stats).length >= LEAD_STATS;
   return (
     <div className="flex items-center justify-end gap-3">
-      {status === "published" && (
+      {status === "published" && !canLead && (
+        <Link
+          href={`/admin/articles/${id}`}
+          className="whitespace-nowrap text-xs text-muted-foreground hover:underline"
+          title={`За водеща трябват ${LEAD_STATS} числа върху снимката`}
+        >
+          ★ трябват {LEAD_STATS} числа
+        </Link>
+      )}
+      {status === "published" && canLead && (
         <form
           action={async () => {
             "use server";
@@ -197,7 +207,7 @@ export default async function AdminArticlesPage({
         <h2 className="border-b border-border px-4 py-3 text-base font-semibold text-foreground">
           Водещи на началната сега
           <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-            „★ Водеща“ до новина я слага първа за {LEAD_DAYS} дни. Празните места се пълнят сами: първо нашите (imoti.news), после най-новите от „Пазар“.
+            Само новини с {LEAD_STATS} числа върху снимката. „★ Водеща“ я слага първа за {LEAD_DAYS} дни. Празните места се пълнят сами с наши новини с {LEAD_STATS} числа от последната седмица, първо анализите.
           </span>
         </h2>
         <ol>
@@ -260,7 +270,7 @@ export default async function AdminArticlesPage({
                     {!article.imageUrl && <span className="text-amber-700"> · без снимка</span>}
                   </div>
                 </div>
-                <RowActions id={article.id} status={article.status} />
+                <RowActions id={article.id} status={article.status} stats={article.imageStats} />
               </li>
             ))}
           </ul>
@@ -353,7 +363,7 @@ export default async function AdminArticlesPage({
                   )}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <RowActions id={article.id} status={article.status} />
+                  <RowActions id={article.id} status={article.status} stats={article.imageStats} />
                 </td>
               </tr>
             ))}

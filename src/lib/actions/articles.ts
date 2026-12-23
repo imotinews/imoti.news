@@ -13,7 +13,8 @@ import {
 } from "@/lib/images/store";
 import { applyCategoryStockPhotoFallback } from "@/lib/actions/stock-photo-fallback";
 import { fetchPhotoFromLink } from "@/lib/images/from-link";
-import { makeImageStat, statMissingFromText, type ImageStat } from "@/lib/image-stats";
+import { makeImageStat, parseImageStats, statMissingFromText, type ImageStat } from "@/lib/image-stats";
+import { LEAD_STATS } from "@/lib/leads";
 import { Prisma } from "@prisma/client";
 import { youtubeIdFrom } from "@/lib/youtube";
 
@@ -367,6 +368,12 @@ export async function updateArticlePlacement(id: string, formData: FormData) {
 // days; the others move down and the third drops out by itself.
 export async function setArticleLead(id: string, on: boolean) {
   await requireAdmin();
+  if (on) {
+    const article = await prisma.article.findUnique({ where: { id }, select: { imageStats: true } });
+    if (parseImageStats(article?.imageStats).length < LEAD_STATS) {
+      throw new Error(`За водеща трябват ${LEAD_STATS} числа върху снимката.`);
+    }
+  }
   await prisma.article.update({ where: { id }, data: { heroSince: on ? new Date() : null } });
 
   revalidatePath("/admin/articles");

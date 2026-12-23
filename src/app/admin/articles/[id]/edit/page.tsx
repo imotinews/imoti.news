@@ -82,6 +82,7 @@ export default async function EditArticlePage({
               articleId={article.id}
               isPublished={article.status === "published"}
               heroSince={article.heroSince}
+              statsCount={parseImageStats(article.imageStats).length}
               isOriginal={article.isOriginal}
             />
           </div>
