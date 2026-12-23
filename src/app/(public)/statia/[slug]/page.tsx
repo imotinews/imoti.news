@@ -22,15 +22,6 @@ import ShareButtons, { ShareIcons } from "@/components/articles/ShareButtons";
 import SectionRule from "@/components/home/SectionRule";
 import { live } from "@/lib/live";
 
-function formatDate(date: Date | null) {
-  if (!date) return "";
-  return new Date(date).toLocaleDateString("bg-BG", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
 export async function generateMetadata({
   params,
 }: {
@@ -146,7 +137,7 @@ export default async function ArticlePage({
             <span>
               <b className="font-bold">imoti.news</b>
               {!article.isOriginal && <> · по данни на {article.sourceName}</>}
-              {article.publishedAt && <> · {formatDate(article.publishedAt)}</>}
+              {article.publishedAt && <> · {formatArticleDate(article.publishedAt)}</>}
             </span>
             <ShareIcons url={articleUrl} title={article.title} />
           </div>
