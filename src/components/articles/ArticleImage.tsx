@@ -9,11 +9,14 @@ export default function ArticleImage({
   alt,
   sizes = "(min-width: 1024px) 25vw, 50vw",
   className = "",
+  eager = false,
 }: {
   src: string | null;
   alt: string;
   sizes?: string;
   className?: string;
+  // Load at once, not when scrolled into view (the lead carousel's pictures).
+  eager?: boolean;
 }) {
   if (src) {
     return (
@@ -22,6 +25,7 @@ export default function ArticleImage({
         alt={alt}
         fill
         sizes={sizes}
+        loading={eager ? "eager" : undefined}
         className={`object-cover ${className}`}
       />
     );

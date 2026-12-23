@@ -9,27 +9,36 @@ const subscribe = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 
-// Shows one of several slides and moves on by itself (decided 22.12.2026).
+// Shows one of several slides (decided 22.12.2026).
 // "tabs": buttons above with a thin progress line (the box next to the lead).
 // "arrows": ‹ › and dots below (the neighbourhood section).
-// Stops while the pointer is over it and never moves by itself for readers who
-// asked their device for reduced motion. All slides share one grid cell, so the
-// box keeps the height of the tallest one and nothing below it jumps.
+// "carousel": the lead stories; small ‹ dots › under the picture, fills the
+// height its grid cell gives it (decided 23.12.2026).
+// With autoplay it moves on by itself; it stops while the pointer is over it
+// and never moves by itself for readers who asked their device for reduced
+// motion. A finger swipe changes the slide. All slides share one grid cell, so
+// the box keeps the height of the tallest one and nothing below it jumps.
 export default function Rotator({
   slides,
   labels,
-  interval,
+  interval = 10000,
   variant,
+  autoplay = true,
+  className = "",
 }: {
   slides: ReactNode[];
   labels: string[];
-  interval: number;
-  variant: "tabs" | "arrows";
+  interval?: number;
+  variant: "tabs" | "arrows" | "carousel";
+  autoplay?: boolean;
+  className?: string;
 }) {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const still = useSyncExternalStore(subscribe, () => window.matchMedia(MOTION).matches, () => false);
+  const moving = autoplay && !still;
   const bar = useRef<HTMLSpanElement>(null);
+  const touchX = useRef<number | null>(null);
   const count = slides.length;
 
   // Restart the clock on every change of slide; keep the elapsed time across a pause.
@@ -38,7 +47,7 @@ export default function Rotator({
     elapsed.current = 0;
   }, [current]);
   useEffect(() => {
-    if (still || paused || count < 2) return;
+    if (!moving || paused || count < 2) return;
     let last = Date.now();
     const timer = setInterval(() => {
       const now = Date.now();
@@ -48,16 +57,31 @@ export default function Rotator({
       if (elapsed.current >= interval) setCurrent((c) => (c + 1) % count);
     }, 100);
     return () => clearInterval(timer);
-  }, [still, paused, count, interval, current]);
+  }, [moving, paused, count, interval, current]);
 
   if (count === 0) return null;
   const go = (i: number) => {
     if (bar.current) bar.current.style.width = "0%";
     setCurrent((i + count) % count);
   };
+  const carousel = variant === "carousel";
 
   return (
-    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div
+      className={`${carousel ? "flex h-full flex-col" : ""} ${className}`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => {
+        touchX.current = e.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        const start = touchX.current;
+        touchX.current = null;
+        const end = e.changedTouches[0]?.clientX;
+        if (start === null || end === undefined || count < 2) return;
+        if (Math.abs(end - start) > 40) go(current + (end < start ? 1 : -1));
+      }}
+    >
       {variant === "tabs" && count > 1 && (
         <>
           <div className="flex gap-1" role="tablist">
@@ -77,12 +101,12 @@ export default function Rotator({
             ))}
           </div>
           <div className="mb-2.5 mt-0 h-0.5 bg-border" aria-hidden="true">
-            {!still && <span ref={bar} className="block h-0.5 w-0 bg-primary" />}
+            {moving && <span ref={bar} className="block h-0.5 w-0 bg-primary" />}
           </div>
         </>
       )}
 
-      <div className="grid">
+      <div className={`grid ${carousel ? "flex-1" : ""}`}>
         {slides.map((slide, i) => (
           <div
             key={i}
@@ -95,6 +119,42 @@ export default function Rotator({
           </div>
         ))}
       </div>
+
+      {carousel && count > 1 && (
+        <div className="mt-2 flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="Предишна водеща новина"
+            onClick={() => go(current - 1)}
+            className="h-8 w-8 rounded-full border border-border text-xl leading-none text-muted-foreground hover:border-primary hover:text-primary"
+          >
+            ‹
+          </button>
+          <div className="flex gap-2">
+            {labels.map((label, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Водеща новина ${i + 1}: ${label}`}
+                aria-current={i === current}
+                onClick={() => go(i)}
+                className={`h-2.5 w-2.5 rounded-full ${i === current ? "bg-primary" : "bg-border hover:bg-muted-foreground"}`}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label="Следваща водеща новина"
+            onClick={() => go(current + 1)}
+            className="h-8 w-8 rounded-full border border-border text-xl leading-none text-muted-foreground hover:border-primary hover:text-primary"
+          >
+            ›
+          </button>
+          <div className="h-0.5 flex-1 bg-border" aria-hidden="true">
+            {moving && <span ref={bar} className="block h-0.5 w-0 bg-primary" />}
+          </div>
+        </div>
+      )}
 
       {variant === "arrows" && count > 1 && (
         <div className="mt-5 flex flex-col items-center gap-1.5">

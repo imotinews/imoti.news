@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { deleteArticle, publishArticle, unpublishArticle } from "@/lib/actions/articles";
+import { deleteArticle, publishArticle, setArticleLead, unpublishArticle } from "@/lib/actions/articles";
+import { getLeads } from "@/lib/queries";
+import { LEAD_DAYS, LEAD_KIND_LABEL, leadUntil } from "@/lib/leads";
 import ArticleFilters from "@/components/admin/ArticleFilters";
 import {
   articleListHref,
@@ -45,6 +47,18 @@ function dateLabel(date: Date) {
 function RowActions({ id, status }: { id: string; status: Status }) {
   return (
     <div className="flex items-center justify-end gap-3">
+      {status === "published" && (
+        <form
+          action={async () => {
+            "use server";
+            await setArticleLead(id, true);
+          }}
+        >
+          <button type="submit" className="whitespace-nowrap text-primary hover:underline" title={`На първо място горе за ${LEAD_DAYS} дни`}>
+            ★ Водеща
+          </button>
+        </form>
+      )}
       {status === "published" ? (
         <form
           action={async () => {
@@ -128,7 +142,8 @@ export default async function AdminArticlesPage({
           ? [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }]
           : [{ status: "asc" }, { updatedAt: "desc" }]; // drafts first (enum order), newest first
 
-  const [todays, articles, total, statusCounts, categories, categoryCounts, sourceCounts] = await Promise.all([
+  const [leads, todays, articles, total, statusCounts, categories, categoryCounts, sourceCounts] = await Promise.all([
+    getLeads(),
     prisma.article.findMany({ where: todaysDraftsWhere(), include: { category: true }, orderBy: { updatedAt: "desc" } }),
     prisma.article.findMany({ where, include: { category: true }, orderBy, take: MAX_ROWS }),
     prisma.article.count({ where }),
@@ -176,6 +191,47 @@ export default async function AdminArticlesPage({
           + Нова новина
         </Link>
       </div>
+
+      {/* The lead carousel on the home page as it is right now (lib/leads.ts). */}
+      <section className="mt-5 rounded-lg border border-border bg-background">
+        <h2 className="border-b border-border px-4 py-3 text-base font-semibold text-foreground">
+          Водещи на началната сега
+          <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+            „★ Водеща“ до новина я слага първа за {LEAD_DAYS} дни. Празните места се пълнят сами: първо нашите (imoti.news), после най-новите от „Пазар“.
+          </span>
+        </h2>
+        <ol>
+          {leads.map(({ article, kind }, i) => (
+            <li
+              key={article.id}
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5 last:border-0"
+            >
+              <div className="min-w-0 flex-1">
+                <span className="mr-2 font-bold text-primary">{i + 1}.</span>
+                <Link href={`/admin/articles/${article.id}`} className="font-medium text-foreground hover:text-primary hover:underline">
+                  {article.title}
+                </Link>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {LEAD_KIND_LABEL[kind]}
+                  {kind === "pinned" && article.heroSince && `, до ${dateLabel(leadUntil(article.heroSince))}`}
+                </div>
+              </div>
+              {kind === "pinned" && (
+                <form
+                  action={async () => {
+                    "use server";
+                    await setArticleLead(article.id, false);
+                  }}
+                >
+                  <button type="submit" className="text-sm text-muted-foreground hover:underline">
+                    Махни
+                  </button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {/* Today's new drafts: the "notification" to review first. */}
       {todays.length > 0 ? (

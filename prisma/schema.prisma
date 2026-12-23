@@ -177,7 +177,10 @@ model Article {
   // JSON record of how the text was made: source address and time, the facts
   // it was written from, the overlap with the original and the checks passed.
   evidence               String?
+  // isHero and isFeatured are no longer used (23.12.2026): the lead carousel
+  // follows heroSince, the moment the owner made the story a lead.
   isHero                 Boolean              @default(false) @map("is_hero")
+  heroSince              DateTime?            @map("hero_since")
   isFeatured             Boolean              @default(false) @map("is_featured")
   isOriginal             Boolean              @default(false) @map("is_original")
   photos                 ArticlePhoto[]

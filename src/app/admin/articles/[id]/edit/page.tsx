@@ -80,8 +80,8 @@ export default async function EditArticlePage({
           <div className="mt-4">
             <ArticlePlacementPanel
               articleId={article.id}
-              isHero={article.isHero}
-              isFeatured={article.isFeatured}
+              isPublished={article.status === "published"}
+              heroSince={article.heroSince}
               isOriginal={article.isOriginal}
             />
           </div>

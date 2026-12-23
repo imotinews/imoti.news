@@ -351,20 +351,23 @@ export async function removeArticleImage(id: string) {
   revalidatePath("/");
 }
 
+// "Our own story" (imoti.news): shown without "по данни на …" and first in
+// line to fill an empty place in the lead carousel.
 export async function updateArticlePlacement(id: string, formData: FormData) {
   await requireAdmin();
-
-  const isHero = formData.get("isHero") === "on";
-  const isFeatured = formData.get("isFeatured") === "on";
   const isOriginal = formData.get("isOriginal") === "on";
+  await prisma.article.update({ where: { id }, data: { isOriginal } });
 
-  await prisma.$transaction(async (tx) => {
-    if (isHero) {
-      // Only one article can be the hero at a time.
-      await tx.article.updateMany({ where: { isHero: true, NOT: { id } }, data: { isHero: false } });
-    }
-    await tx.article.update({ where: { id }, data: { isHero, isFeatured, isOriginal } });
-  });
+  revalidatePath("/admin/articles");
+  revalidatePath(`/admin/articles/${id}`);
+  revalidatePath("/");
+}
+
+// Lead carousel (lib/leads.ts): making a story a lead puts it first for two
+// days; the others move down and the third drops out by itself.
+export async function setArticleLead(id: string, on: boolean) {
+  await requireAdmin();
+  await prisma.article.update({ where: { id }, data: { heroSince: on ? new Date() : null } });
 
   revalidatePath("/admin/articles");
   revalidatePath(`/admin/articles/${id}`);

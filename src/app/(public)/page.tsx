@@ -12,7 +12,7 @@ import Rotator from "@/components/home/Rotator";
 import PlovdivRentBox from "@/components/home/PlovdivRentBox";
 import PlovdivNeighbourhoods from "@/components/home/PlovdivNeighbourhoods";
 import { getRealistimo } from "@/lib/realistimo-data";
-import { getLatestPublished, getHeroArticle, getPublishedByCategorySlug } from "@/lib/queries";
+import { getLatestPublished, getLeads, getPublishedByCategorySlug } from "@/lib/queries";
 import { estimateReadMinutes, formatArticleDate } from "@/lib/article-helpers";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
 import { parseImageStats } from "@/lib/image-stats";
@@ -23,11 +23,10 @@ export const dynamic = "force-dynamic";
 export const metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
-  const [latest, heroArticle, marketArticles, worldArticles, investmentArticles, designArticles, regulationArticles, financeArticles, realistimo] =
+  const [latest, leadItems, worldArticles, investmentArticles, designArticles, regulationArticles, financeArticles, realistimo] =
     await Promise.all([
       getLatestPublished(30),
-      getHeroArticle(),
-      getPublishedByCategorySlug("pazar-na-imoti"),
+      getLeads(),
       getPublishedByCategorySlug("mezhdunarodni-pazari"),
       getPublishedByCategorySlug("investitsii"),
       getPublishedByCategorySlug("saveti-dizain"),
@@ -60,15 +59,10 @@ export default async function Home() {
     return picked;
   };
 
-  // The lead: the story chosen in the admin panel; otherwise the newest
-  // market story, if it is at most three days older than the newest story;
-  // otherwise simply the newest one.
-  const newestTime = latest[0].publishedAt?.getTime() ?? 0;
-  const freshMarket = marketArticles.find(
-    (row) => (row.publishedAt?.getTime() ?? 0) >= newestTime - 3 * 24 * 60 * 60 * 1000
-  );
-  const lead = heroArticle ?? freshMarket ?? latest[0];
-  used.add(lead.slug);
+  // The lead carousel: up to three stories (see lib/leads.ts); if none has a
+  // picture, simply the newest story.
+  const leads: Row[] = leadItems.length > 0 ? leadItems.map((item) => item.article) : [latest[0]];
+  leads.forEach((lead) => used.add(lead.slug));
   const latestList = take(latest, 2);
   const heroRow = take(latest, 4, (row) => Boolean(row.imageUrl));
   const textList = take(latest, 8);
@@ -85,14 +79,15 @@ export default async function Home() {
   return (
     <>
       <HeroSection
-        lead={{ ...toCard(lead), imageStats: parseImageStats(lead.imageStats) }}
+        leads={leads.map((lead) => ({ ...toCard(lead), imageStats: parseImageStats(lead.imageStats) }))}
         leadExtra={
-          // Realistimo's rent by neighbourhood first, then alo.bg's week, every 12 seconds (decided 22.12.2026).
+          // Realistimo's rent by neighbourhood first, then alo.bg's week (decided 22.12.2026);
+          // they change only with the buttons since the lead turned into a carousel (23.12.2026).
           realistimo ? (
             <div className="border-t border-foreground/60 pt-3">
               <Rotator
                 variant="tabs"
-                interval={12000}
+                autoplay={false}
                 labels={["Квартали", "Градове"]}
                 slides={[<PlovdivRentBox key="rent" data={realistimo} />, <PlovdivThisWeek key="week" framed={false} />]}
               />
