@@ -6,6 +6,7 @@ import { formatArticleDate } from "@/lib/article-helpers";
 import ImageStats from "@/components/articles/ImageStat";
 import type { ImageStat } from "@/lib/image-stats";
 import { isAiIllustration } from "@/lib/images/ai-illustration";
+import { isInfographic } from "@/lib/images/infographic";
 import Rotator from "@/components/home/Rotator";
 import { LEAD_INTERVAL_MS } from "@/lib/leads";
 
@@ -17,6 +18,25 @@ function LeadSlide({ lead, first }: { lead: Lead; first: boolean }) {
   const stats = lead.imageStats ?? [];
   const aiImage = lead.imageUrl ? isAiIllustration(lead.imageUrl) : false;
   const Heading = first ? "h1" : "h2";
+
+  // An infographic carries its own figures: the whole picture, the headline
+  // under it, nothing drawn over it (24.12.2026).
+  if (lead.imageUrl && isInfographic(lead.imageUrl)) {
+    return (
+      <Link href={`/statia/${lead.slug}`} className="group block h-full">
+        <div className="relative aspect-[16/9] overflow-hidden">
+          <ArticleImage src={lead.imageUrl} alt={lead.title} sizes="(min-width: 1024px) 620px, 100vw" eager />
+        </div>
+        <Heading className="mt-3 font-serif text-[27px] font-bold leading-[1.15] tracking-[-0.01em] group-hover:text-primary sm:text-[28px] lg:text-[23px] lg:leading-[1.16]">
+          {lead.title}
+        </Heading>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {lead.category && <b className="font-bold text-primary">{lead.category.name} · </b>}
+          {leadDate}
+        </p>
+      </Link>
+    );
+  }
 
   if (lead.imageUrl) {
     return (

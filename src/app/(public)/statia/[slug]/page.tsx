@@ -9,6 +9,7 @@ import YouTubePlayer from "@/components/video/YouTubePlayer";
 import { youtubeWatchUrl } from "@/lib/youtube";
 import ImageStats from "@/components/articles/ImageStat";
 import { parseImageStats } from "@/lib/image-stats";
+import { isInfographic } from "@/lib/images/infographic";
 import ArticleCard from "@/components/articles/ArticleCard";
 import { getLatestPublished, getPublishedBySlug } from "@/lib/queries";
 import { prisma } from "@/lib/prisma";
@@ -90,7 +91,8 @@ export default async function ArticlePage({
   const firstHalf = blocks.slice(0, Math.ceil(blocks.length / 2));
   const secondHalf = blocks.slice(Math.ceil(blocks.length / 2));
   const articleUrl = siteUrl(`/statia/${article.slug}`);
-  const stats = parseImageStats(article.imageStats);
+  // An infographic already shows its figures; draw nothing over it.
+  const stats = isInfographic(article.imageUrl) ? [] : parseImageStats(article.imageStats);
 
   const jsonLd = {
     "@context": "https://schema.org",
