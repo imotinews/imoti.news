@@ -15,6 +15,7 @@ import {
   perSqm,
 } from "@/lib/market-ticker";
 import { siteUrl } from "@/lib/newsletter/resend-client";
+import { REGISTRY_URL, getCitySales, shortQuarter } from "@/lib/registry-sales";
 import { NSI_PAGES, NSI_REGION_OF, getNsiLatest, quarterLabel, type NsiChange } from "@/lib/nsi-hpi";
 
 export const dynamic = "force-dynamic";
@@ -69,7 +70,7 @@ export default async function CityPage({ params }: Props) {
   const isPlovdiv = city.name === "Пловдив";
   const compare = isPlovdiv ? ["Пловдив", "София"] : city.name === "София" ? ["София", "Пловдив"] : [city.name, "Пловдив", "София"];
 
-  const [prices, years, tenYears, history, news, districts, nsi] = await Promise.all([
+  const [prices, years, tenYears, history, news, districts, nsi, sales] = await Promise.all([
     getAllCityPrices(),
     getYearChanges(),
     getLongChange(city.name, 10),
@@ -77,7 +78,9 @@ export default async function CityPage({ params }: Props) {
     getCityNews(city.name),
     isPlovdiv ? getAloDistricts() : Promise.resolve([]),
     getNsiLatest(),
+    getCitySales(city.name),
   ]);
+  const salesTop = sales ? Math.max(...sales.series.map((s) => s.sales)) : 1;
   const nsiOwn = nsi?.cities[city.name] ?? null;
   const region = NSI_REGION_OF[city.name];
   const nsiArea: NsiChange | null = nsiOwn ?? (region ? nsi?.regions[region] ?? null : null);
@@ -177,6 +180,62 @@ export default async function CityPage({ params }: Props) {
             </a>
             , промяна спрямо същото тримесечие година по-рано. Смята се от реалните сделки в имотния регистър, а не от обявите;
             затова може да се различава от офертните цени по-горе.
+          </p>
+        </section>
+      )}
+
+      {sales && (
+        <section className="border-t border-border py-6">
+          <h2 className="font-serif text-[24px] font-bold leading-tight sm:text-[28px]">Колко имоти се продават</h2>
+          <p className="mt-2 max-w-[780px] text-[16px] leading-relaxed text-[#3d3833]">
+            През {shortQuarter(sales.last.quarter).replace("тр.", "тримесечие на")} г. в службата по вписванията{" "}
+            {city.name} са вписани <b>{sales.last.sales.toLocaleString("bg-BG")}</b> продажби на имоти
+            {sales.change != null && sales.before && (
+              <>
+                , с <b>{pct(sales.change)}</b> спрямо същото тримесечие година по-рано ({sales.before.sales.toLocaleString("bg-BG")})
+              </>
+            )}
+            .
+          </p>
+          <div className="mt-4 flex h-[140px] max-w-[640px] items-end gap-1.5" role="img" aria-label={`Продажби по тримесечия, ${city.name}`}>
+            {sales.series.map((s, i) => {
+              const last = i === sales.series.length - 1;
+              // A phone shows the last eight quarters only.
+              const old = i < sales.series.length - 8;
+              return (
+                <div
+                  key={s.quarter}
+                  className={`h-full min-w-0 flex-1 flex-col items-center justify-end ${old ? "hidden sm:flex" : "flex"}`}
+                  title={`${shortQuarter(s.quarter)}: ${s.sales}`}
+                >
+                  <span className={`mb-1 text-[11px] tabular-nums ${last ? "font-bold text-foreground" : "text-muted-foreground"}`}>
+                    {s.sales.toLocaleString("bg-BG")}
+                  </span>
+                  <i
+                    className={`block w-full rounded-t-[3px] ${last ? "bg-primary" : "bg-[#c9b8a4]"}`}
+                    style={{ height: `${Math.max(Math.round((s.sales / salesTop) * 100), 2)}%` }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex max-w-[640px] gap-1.5 border-t border-foreground pt-1">
+            {sales.series.map((s, i) => (
+              <span
+                key={s.quarter}
+                className={`min-w-0 flex-1 text-center text-[10px] leading-tight text-muted-foreground ${i < sales.series.length - 8 ? "hidden sm:block" : ""}`}
+              >
+                {shortQuarter(s.quarter).replace(" тр. ", "/")}
+              </span>
+            ))}
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Източник:{" "}
+            <a href={REGISTRY_URL} className="underline hover:text-primary" rel="noopener" target="_blank">
+              Агенция по вписванията
+            </a>
+            , продажби, вписани в службата по вписванията {city.name}. Службата обхваща града и населените места около него
+            (района на районния съд). Без II и III тримесечие на 2023 г.
           </p>
         </section>
       )}

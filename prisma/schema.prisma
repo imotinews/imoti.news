@@ -420,3 +420,17 @@ model NsiHousingIndex {
 
   @@map("nsi_housing_index")
 }
+
+// Sales of property registered by the Registry Agency (Агенция по вписванията),
+// per registry office, per quarter (decided 24.12.2026). One row per quarter
+// ("2026-Q3"); data is { offices: { "Пловдив": 3354, ... } }. An office covers
+// its town and the villages of the district court around it.
+model RegistrySales {
+  id        String   @id @default(cuid())
+  quarter   String   @unique
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("registry_sales")
+}
+
