@@ -14,12 +14,15 @@ export function estimateReadMinutes(content: string): number {
   return Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE));
 }
 
+// Bulgarian time: the server runs on UTC, so a story published just after
+// midnight would otherwise show the day before.
 export function formatArticleDate(date: Date | null): string {
   if (!date) return "";
   return new Date(date).toLocaleDateString("bg-BG", {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Europe/Sofia",
   });
 }
 
