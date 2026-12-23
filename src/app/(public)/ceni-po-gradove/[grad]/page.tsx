@@ -338,7 +338,10 @@ export default async function CityPage({ params }: Props) {
         <p className="mt-6 max-w-[780px] text-sm leading-relaxed text-muted-foreground">
           Източник: alo.bg, средни цени по обявите за продажба на апартаменти, всяка седмица; историята е от месечните средни
           на alo.bg. Цените са от обявите (офертни), не от сключени сделки. Промяната за година е последният месец спрямо същия
-          месец година по-рано.
+          месец година по-рано.{" "}
+          <Link href="/kak-smyatame" className="font-bold text-primary hover:underline">
+            Как смятаме →
+          </Link>
         </p>
       </section>
     </Container>
