@@ -148,7 +148,7 @@ function carouselLayout(spec: Spec) {
   const w = (W - 2 * m - (n - 1) * gap) / n;
   const value = n === 3 ? 76 : 64;
   return spec.carousel.map((item, i) => (
-    <Card key={i} item={item} x={m + i * (w + gap)} y={top} w={w} h={h} value={value} label={20} note={21} />
+    <Card key={i} item={item} x={m + i * (w + gap)} y={top} w={w} h={h} value={value} label={27} note={30} />
   ));
 }
 
