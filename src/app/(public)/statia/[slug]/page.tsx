@@ -9,7 +9,6 @@ import YouTubePlayer from "@/components/video/YouTubePlayer";
 import { youtubeWatchUrl } from "@/lib/youtube";
 import ImageStats from "@/components/articles/ImageStat";
 import { parseImageStats } from "@/lib/image-stats";
-import { isInfographic } from "@/lib/images/infographic";
 import ArticleCard from "@/components/articles/ArticleCard";
 import { getLatestPublished, getPublishedBySlug } from "@/lib/queries";
 import { prisma } from "@/lib/prisma";
@@ -36,9 +35,11 @@ export async function generateMetadata({
 
   const description = article.excerpt ?? article.rewrittenContent.slice(0, 160);
   const url = siteUrl(`/statia/${article.slug}`);
-  // Share picture: the story's own photo, else a card with the headline.
-  const image = article.imageUrl
-    ? { url: article.imageUrl, alt: article.title }
+  // Share picture: the infographic if the story has one, else its own photo,
+  // else a card with the headline.
+  const shareImage = article.infographicUrl ?? article.imageUrl;
+  const image = shareImage
+    ? { url: shareImage, alt: article.title }
     : { url: siteUrl(`/statia/${article.slug}/karta`), width: 1200, height: 630, alt: article.title };
 
   return {
@@ -82,8 +83,11 @@ export default async function ArticlePage({
   const firstHalf = blocks.slice(0, Math.ceil(blocks.length / 2));
   const secondHalf = blocks.slice(Math.ceil(blocks.length / 2));
   const articleUrl = siteUrl(`/statia/${article.slug}`);
-  // An infographic already shows its figures; draw nothing over it.
-  const stats = isInfographic(article.imageUrl) ? [] : parseImageStats(article.imageStats);
+  // A story with an infographic shows it whole instead of its cover, with
+  // nothing over it (it carries its own figures). Rule of 25.12.2026: the
+  // infographic appears only here; the carousel and lists show the cover.
+  const infographic = article.youtubeId ? null : article.infographicUrl;
+  const stats = infographic ? [] : parseImageStats(article.imageStats);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -154,7 +158,14 @@ export default async function ArticlePage({
             </figure>
           )}
 
-          {article.imageUrl && !article.youtubeId && (
+          {infographic && (
+            <figure className="mt-6">
+              {/* eslint-disable-next-line @next/next/no-img-element -- shown whole, any shape */}
+              <img src={infographic} alt={article.title} className="h-auto w-full" />
+            </figure>
+          )}
+
+          {article.imageUrl && !article.youtubeId && !infographic && (
             <figure className="mt-6">
               <div className="relative aspect-[16/9] w-full overflow-hidden">
                 <ArticleImage src={article.imageUrl} alt={article.title} sizes="(min-width: 1024px) 66vw, 100vw" />

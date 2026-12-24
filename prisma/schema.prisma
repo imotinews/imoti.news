@@ -159,6 +159,10 @@ model Article {
   // Up to 3 figures from the story over its picture: [{value, label, source}].
   // (The old image_stat_* columns stay in the database, unused.)
   imageStats             Json?                @map("image_stats")
+  // The full infographic (decided 25.12.2026): shown only inside the story,
+  // whole. Everywhere else (carousel, lists) the story shows imageUrl, its
+  // cover made from the same background, like any photo.
+  infographicUrl         String?              @map("infographic_url")
   // YouTube video of the story (the 11-character id). Shown as a player that
   // loads only when the reader presses play (decided 21.12.2026, section Видео).
   youtubeId              String?              @map("youtube_id")
