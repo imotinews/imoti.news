@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_DESCRIPTION } from "@/lib/seo";
 import { Literata, Onest } from "next/font/google";
 import CookieConsent from "@/components/CookieConsent";
 import "./globals.css";
@@ -23,8 +24,7 @@ export const metadata: Metadata = {
     default: "imoti.news — Новини за имоти",
     template: "%s | imoti.news",
   },
-  description:
-    "Новини от пазара на недвижими имоти в България: цени, ипотеки, строителство, регулации и инвестиции.",
+  description: SITE_DESCRIPTION,
   openGraph: {
     siteName: "imoti.news",
     locale: "bg_BG",

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getPublishedByCategorySlug } from "@/lib/queries";
 import { siteUrl } from "@/lib/newsletter/resend-client";
 import { estimateReadMinutes } from "@/lib/article-helpers";
+import { categoryDescription } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export async function generateMetadata({
 
   return {
     title: category.name,
-    description: `Последни новини в категория ${category.name} — imoti.news.`,
+    description: categoryDescription(category.slug, category.name),
     alternates: { canonical: siteUrl(`/kategoriya/${category.slug}`) },
     openGraph: { title: category.name, type: "website" },
   };

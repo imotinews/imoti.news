@@ -16,6 +16,45 @@ import { getLatestPublished, getLeads, getPublishedByCategorySlug } from "@/lib/
 import { estimateReadMinutes, formatArticleDate } from "@/lib/article-helpers";
 import type { ArticleCardData } from "@/components/articles/ArticleCard";
 import { parseImageStats } from "@/lib/image-stats";
+import { SEARCH_PHRASES, SITE_DESCRIPTION } from "@/lib/seo";
+import { siteUrl } from "@/lib/newsletter/resend-client";
+
+// What Google and AI read about the site (25.12.2026); nothing here shows on the page.
+const siteJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "NewsMediaOrganization",
+      "@id": siteUrl("/#organization"),
+      name: "imoti.news",
+      alternateName: ["Имоти нюз", "Новини за имоти", "Имотни новини"],
+      url: siteUrl("/"),
+      description: SITE_DESCRIPTION,
+      keywords: SEARCH_PHRASES.join(", "),
+      knowsAbout: ["имотен пазар", "недвижими имоти", "цени на жилищата", "жилищни кредити", "строителство", "наеми"],
+      areaServed: [
+        { "@type": "City", name: "Пловдив" },
+        { "@type": "Country", name: "България" },
+      ],
+      publishingPrinciples: siteUrl("/kak-smyatame"),
+    },
+    {
+      "@type": "WebSite",
+      "@id": siteUrl("/#website"),
+      name: "imoti.news",
+      alternateName: "Имотни новини",
+      url: siteUrl("/"),
+      inLanguage: "bg",
+      description: SITE_DESCRIPTION,
+      publisher: { "@id": siteUrl("/#organization") },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${siteUrl("/tarsene")}?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ],
+};
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +117,7 @@ export default async function Home() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }} />
       <HeroSection
         leads={leads.map((lead) => ({ ...toCard(lead), imageStats: parseImageStats(lead.imageStats) }))}
         leadExtra={

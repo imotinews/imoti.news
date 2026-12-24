@@ -29,8 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const own = prices.find((p) => p.city === city.name);
   const title = `Цени на имотите ${inCity(city.name)}: средна цена на кв. м`;
   const description = own
-    ? `Средната цена на квадратен метър по обявите за апартаменти ${inCity(city.name)} е ${perSqm(own.all)}. Двустайни, тристайни, промяна за седмица и за година, цените от 2013 г. насам.`
-    : `Цените на апартаментите ${inCity(city.name)}: средна цена на квадратен метър, промяна за година и история от 2013 г.`;
+    ? `Средната цена на квадратен метър по обявите за апартаменти ${inCity(city.name)} е ${perSqm(own.all)}. Двустайни, тристайни, промяна за седмица и за година, цените от 2013 г. насам и имотните новини ${inCity(city.name)}.`
+    : `Цените на апартаментите ${inCity(city.name)}: средна цена на квадратен метър, промяна за година, история от 2013 г. и имотните новини ${inCity(city.name)}.`;
   const url = siteUrl(cityHref(city.name));
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "website" } };
 }
