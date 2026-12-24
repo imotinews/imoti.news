@@ -16,6 +16,19 @@ const parser: Parser<object, CustomItem> = new Parser({
   },
 });
 
+// The BNB feed is served over https but lists its links as http://, and its port 80
+// does not answer (24.12.2026). A link on the feed's own host follows the feed's https.
+function sameHostHttps(link: string, feedUrl: string): string {
+  try {
+    const l = new URL(link);
+    const f = new URL(feedUrl);
+    if (l.protocol === "http:" && f.protocol === "https:" && l.host === f.host) l.protocol = "https:";
+    return l.toString();
+  } catch {
+    return link;
+  }
+}
+
 export async function fetchRssItems(feedUrl: string, limit = 10): Promise<FeedItem[]> {
   await waitForDomainSlot(feedUrl);
   const feed = await parser.parseURL(feedUrl);
@@ -25,7 +38,7 @@ export async function fetchRssItems(feedUrl: string, limit = 10): Promise<FeedIt
     .filter((item) => item.resolvedUrl)
     .slice(0, limit)
     .map((item) => ({
-      url: item.resolvedUrl as string,
+      url: sameHostHttps(item.resolvedUrl as string, feedUrl),
       title: (item.title ?? "").trim(),
       publishedAt: item.isoDate ? new Date(item.isoDate) : null,
       summary: item.contentSnippet?.trim() || item.summary?.trim() || null,

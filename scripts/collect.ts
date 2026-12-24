@@ -315,7 +315,9 @@ async function collectNews() {
             continue;
           }
 
-          const title = page.title || item.title;
+          // Some pages (the BNB's) give no title of their own, only "(untitled)": the feed's title is better.
+          const pageTitle = /^\(?untitled\)?$/i.test(page.title?.trim() ?? "") ? "" : page.title;
+          const title = pageTitle || item.title;
           // Notary radar (only for Ivaylo): every text read, before the topic filter.
           radarScan(folder, { source: source.name, title, url: item.url }, page.text);
 
