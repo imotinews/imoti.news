@@ -6,6 +6,7 @@ import { formatArticleDate } from "@/lib/article-helpers";
 import ImageStats from "@/components/articles/ImageStat";
 import type { ImageStat } from "@/lib/image-stats";
 import { isAiIllustration } from "@/lib/images/ai-illustration";
+import { isCarouselInfographic } from "@/lib/images/infographic";
 import Rotator from "@/components/home/Rotator";
 import { LEAD_INTERVAL_MS } from "@/lib/leads";
 
@@ -14,7 +15,11 @@ type Lead = ArticleCardData & { imageStats?: ImageStat[] };
 // One lead story. Only the first is the page's h1.
 function LeadSlide({ lead, first }: { lead: Lead; first: boolean }) {
   const leadDate = formatArticleDate(lead.publishedAt);
-  const stats = lead.imageStats ?? [];
+  // The carousel version of an infographic has its figures in the picture
+  // (25.12.2026): same frame and headline as a photo, but no figures of ours
+  // and no dark band at the bottom over its cards.
+  const cards = isCarouselInfographic(lead.imageUrl);
+  const stats = cards ? [] : (lead.imageStats ?? []);
   const aiImage = lead.imageUrl ? isAiIllustration(lead.imageUrl) : false;
   const Heading = first ? "h1" : "h2";
 
@@ -27,7 +32,13 @@ function LeadSlide({ lead, first }: { lead: Lead; first: boolean }) {
       <Link href={`/statia/${lead.slug}`} className="group relative block h-full lg:min-h-[250px]">
         <div className="relative aspect-[16/9] overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto">
           <ArticleImage src={lead.imageUrl} alt={lead.title} sizes="(min-width: 1024px) 620px, 100vw" eager />
-          <div className="absolute inset-0 hidden bg-[linear-gradient(180deg,rgba(14,18,24,0.82)_0%,rgba(14,18,24,0.25)_38%,rgba(14,18,24,0.25)_52%,rgba(14,18,24,0.9)_100%)] lg:block" />
+          <div
+            className={`absolute inset-0 hidden lg:block ${
+              cards
+                ? "bg-[linear-gradient(180deg,rgba(14,18,24,0.82)_0%,rgba(14,18,24,0.3)_38%,rgba(14,18,24,0)_52%)]"
+                : "bg-[linear-gradient(180deg,rgba(14,18,24,0.82)_0%,rgba(14,18,24,0.25)_38%,rgba(14,18,24,0.25)_52%,rgba(14,18,24,0.9)_100%)]"
+            }`}
+          />
           <div className="absolute inset-x-[18px] bottom-4 hidden lg:block">
             <ImageStats stats={stats} />
           </div>
