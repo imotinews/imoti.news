@@ -15,14 +15,16 @@
 // like never reach Claude. What the filter drops is
 // marked "irrelevant" and listed in drafts/inbox/<day>/filtered-out.txt.
 import { setDefaultResultOrder } from "node:dns";
-import { appendFileSync, existsSync, mkdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/prisma";
 import { fetchRssItems } from "../src/lib/scraper/rss";
 import { fetchListingLinks } from "../src/lib/scraper/html";
 import { extractArticleText } from "../src/lib/scraper/extract";
+import type { FeedItem } from "../src/lib/scraper/types";
 import { findSimilarTitle } from "../src/lib/scraper/dedup";
+import { DV_HOST, EMPTY_DV_STATE, dvVerdict, fetchDvItems, type DvItem, type DvState } from "../src/lib/scraper/dv";
 import { radarScan } from "./lib/radar-notariusi";
 import { runPriceStatsScrape, PRICE_SOURCES } from "../src/lib/price-stats/run";
 import { refreshAloHistory } from "../src/lib/price-stats/alo-history";
@@ -145,6 +147,12 @@ const ARTICLE_URL_PART: Record<string, string> = {
   "dobrichonline.com": "/novini/",
   "konkurent.bg": "/news/",
   "yambolnews.net": "/item/",
+  // Regional administrations (26.12.2026).
+  "gb.government.bg": "/novini-ot-regiona/",
+  "lovech.government.bg": "currentNews-",
+  "pk.government.bg": "currentNews-",
+  "pleven-oblast.bg": "currentNews-",
+  "regionsliven.com": "/news/",
 };
 const articleUrlPart = (sourceUrl: string) => {
   try {
@@ -205,6 +213,11 @@ async function recentTitles(): Promise<string[]> {
   return [...articles, ...waiting].map((r) => r.title ?? "").filter(Boolean);
 }
 
+// State Gazette: which issue and which acts are already read (local file, like the Telegram offset).
+const DV_STATE_FILE = path.join(process.cwd(), "drafts", "inbox", ".dv-state.json");
+const readDvState = (): DvState =>
+  existsSync(DV_STATE_FILE) ? (JSON.parse(readFileSync(DV_STATE_FILE, "utf8")) as DvState) : EMPTY_DV_STATE;
+
 async function collectNews() {
   const folder = path.join(process.cwd(), "drafts", "inbox", localDay(new Date()));
   mkdirSync(folder, { recursive: true });
@@ -219,10 +232,14 @@ async function collectNews() {
   for (const source of sources) {
     const count = { queued: 0, radar: 0, old: 0, similar: 0, failed: 0, filtered: 0 };
     const design = source.contentType === "lifestyle";
+    const isDv = source.url.includes(DV_HOST);
     try {
       const onlyPart = articleUrlPart(source.url);
-      const items =
-        source.type === "rss"
+      const dv = isDv ? await fetchDvItems(readDvState()) : null;
+      let dvRetry = false;
+      const items: FeedItem[] = dv
+        ? dv.items
+        : source.type === "rss"
           ? await fetchRssItems(source.url, MAX_ITEMS_PER_SOURCE)
           : (await fetchListingLinks(source.url, 400))
               .filter((i) => !onlyPart || i.url.includes(onlyPart))
@@ -244,6 +261,33 @@ async function collectNews() {
         const mark = (data: Prisma.ScrapedUrlUpdateInput) => prisma.scrapedUrl.update({ where: { id }, data });
 
         try {
+          // State Gazette (26.12.2026): laws, plans and expropriations go to the queue with their
+          // text; small municipal notices are one line each in dv-obyavleniya.txt for the morning
+          // report. No age or similarity check: titles there repeat ("Решение № … за отчуждаване").
+          if (isDv) {
+            const act = item as DvItem;
+            const verdict = dvVerdict(act);
+            const date = act.publishedAt!.toLocaleDateString("bg-BG", { day: "numeric", month: "long", year: "numeric" });
+            const title = act.title.length > 300 ? `${act.title.slice(0, 297)}…` : act.title;
+            if (verdict === "skip") {
+              count.filtered += 1;
+              await mark({ status: "irrelevant", errorMessage: "Държавен вестник: извън темата" });
+            } else if (verdict === "list") {
+              appendFileSync(path.join(folder, "dv-obyavleniya.txt"), `${date} | ${act.institution} | ${title} | ${act.url}\n`, "utf8");
+              count.radar += 1;
+              await mark({ status: "signal", errorMessage: "Държавен вестник: обявление, в сутрешния отчет" });
+            } else {
+              writeFileSync(
+                path.join(folder, `${id}.txt`),
+                `source: ${source.name}\nurl: ${act.url}\ndate: ${date}\ntitle: ${title}\n\n${act.summary}\n\n${act.title}\n\n${act.text}\n`,
+                "utf8"
+              );
+              appendFileSync(path.join(folder, "index.txt"), `${id} | ${source.name} | ${date} | ${title}\n`, "utf8");
+              count.queued += 1;
+              await mark({ status: "signal" });
+            }
+            continue;
+          }
           if (isTooOld(item.publishedAt)) {
             count.old += 1;
             await mark({ status: "too_old" });
@@ -316,8 +360,9 @@ async function collectNews() {
           }
 
           // Some pages (the BNB's) give no title of their own, only "(untitled)": the feed's title is better.
-          const pageTitle = /^\(?untitled\)?$/i.test(page.title?.trim() ?? "") ? "" : page.title;
-          const title = pageTitle || item.title;
+          // Others give only the institution's name (Областна администрация Стара Загора).
+          const pageTitle = /^\(?untitled\)?$/i.test(page.title?.trim() ?? "") || page.title?.trim() === source.name ? "" : page.title;
+          const title = pageTitle || item.title.replace(/^\d{1,2}[.-]\d{1,2}[.-]\d{4}\s+/, "");
           // Notary radar (only for Ivaylo): every text read, before the topic filter.
           radarScan(folder, { source: source.name, title, url: item.url }, page.text);
 
@@ -345,11 +390,13 @@ async function collectNews() {
         } catch (error) {
           // A network hiccup should not lose the item: release it for next time.
           count.failed += 1;
+          dvRetry = true;
           console.log(`  грешка, ще опитам пак следващия път: ${item.url} (${(error as Error).message.slice(0, 80)})`);
           await prisma.scrapedUrl.delete({ where: { id } }).catch(() => {});
         }
       }
 
+      if (dv && !dvRetry) writeFileSync(DV_STATE_FILE, JSON.stringify(dv.next), "utf8");
       await prisma.source.update({ where: { id: source.id }, data: { lastCheckedAt: new Date() } });
       total += count.queued;
       console.log(
