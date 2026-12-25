@@ -64,6 +64,9 @@ export default function MobileMenu({
             <Link href="/tarsene" onClick={close} className="py-2 text-base hover:text-primary">
               Търсене
             </Link>
+            <Link href="/spravochnik" onClick={close} className="py-2 text-base hover:text-primary">
+              Справочник
+            </Link>
             <Link href="/#newsletter" onClick={close} className="py-2 text-base hover:text-primary">
               Бюлетин
             </Link>
