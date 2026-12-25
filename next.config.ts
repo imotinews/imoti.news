@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
+import widths from "./src/lib/images/widths.json";
 
 const nextConfig: NextConfig = {
   images: {
+    // Not Vercel's image service: its free limit ran out (26.12.2026). See the loader.
+    loader: "custom",
+    loaderFile: "./src/lib/images/loader.ts",
+    deviceSizes: widths.device,
+    imageSizes: widths.small,
     remotePatterns: [
       {
         protocol: "https",
