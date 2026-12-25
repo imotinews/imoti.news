@@ -6,6 +6,7 @@ import { live } from "@/lib/live";
 
 const INFO_LINKS = [
   { href: "/ceni-po-gradove", label: "Цени по градове" },
+  { href: "/spravochnik", label: "Справочник" },
   { href: "/za-nas", label: "За нас" },
   { href: "/kak-smyatame", label: "Как смятаме" },
   { href: "/iztochnitsi", label: "Източници и лицензи" },

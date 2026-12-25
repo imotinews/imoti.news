@@ -16,6 +16,7 @@ export function InfoPage({ kicker, title, intro, children }: { kicker: string; t
         <Link href="/kak-smyatame" className="hover:underline">Как смятаме</Link>
         <Link href="/iztochnitsi" className="hover:underline">Източници и лицензи</Link>
         <Link href="/ceni-po-gradove" className="hover:underline">Цени по градове</Link>
+        <Link href="/spravochnik" className="hover:underline">Справочник</Link>
         <Link href="/kontakti" className="hover:underline">Контакти</Link>
       </nav>
     </Container>

@@ -26,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl("/ceni-po-gradove"), changeFrequency: "weekly", priority: 0.7 },
     ...CITY_PAGES.map((c) => ({ url: siteUrl(`/ceni-po-gradove/${c.slug}`), changeFrequency: "weekly" as const, priority: 0.6 })),
     { url: siteUrl("/video"), changeFrequency: "daily", priority: 0.6 },
+    { url: siteUrl("/spravochnik"), changeFrequency: "monthly", priority: 0.6 },
     { url: siteUrl("/kak-smyatame"), changeFrequency: "monthly", priority: 0.4 },
     { url: siteUrl("/iztochnitsi"), changeFrequency: "monthly", priority: 0.4 },
     { url: siteUrl("/sabitiya"), changeFrequency: "daily", priority: 0.6 },
