@@ -267,3 +267,42 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     ],
   },
 ];
+
+// The quiet line under a story ("Справочник: Кадастрална карта ↗ · …", decided
+// 26.12.2026): only under laws and loans, at most two links, and only when the
+// headline itself is about them. Nothing fits = no line.
+const CATEGORIES_WITH_LINE = ["regulatsii-zakoni", "ipoteki-finansirane"];
+const ABROAD =
+  /великобритания|англия|лондон|германия|берлин|франция|париж|испания|италия|гърция|турция|румъния|полша|австрия|швейцария|нидерланд|швеция|норвегия|дания|португалия|ирландия|унгария|чехия|сърбия|хърватия|македония|русия|украйна|сащ|(?:^|[^а-я])фед(?:$|[^а-я])|америк|канада|китай|япония|корея|индия|дубай|оае|саудитск|австралия/i;
+const PLOVDIV = /пловдив/i;
+
+const RULES: { when: RegExp; links: string[]; plovdiv?: string[] }[] = [
+  { when: /незаконн\S* (?:строеж|постройк|сгради|къщи)/i, links: ["Незаконни строежи", "Закон за устройство на територията"] },
+  { when: /кадаст|скица/i, links: ["Кадастрална карта", "Закон за кадастъра и имотния регистър"] },
+  { when: /етажна\S* собственост|домоуправител|домсъвет|професионалн\S* управител/i, links: ["Правилата за етажната собственост", "Професионални домоуправители"] },
+  { when: /имотн\S* (?:регистър|измам)|вписвания/i, links: ["SMS, ако някой впише нещо по имота ти", "Имотен регистър онлайн"] },
+  { when: /нотариус|нотариалн/i, links: ["Намери нотариус"] },
+  { when: /публичн\S* продаж|съдебн\S* изпълнител/i, links: ["Имоти на търг"] },
+  {
+    when: /данък\S* (?:върху|за|при покупка на) (?:\S+ )?(?:имот|жилищ|сград)|данък сгради|такса смет|данъчн\S* оценк|местн\S* данъ/i,
+    links: ["Закон за местните данъци и такси"],
+    plovdiv: ["Местни данъци и такси, Пловдив", "Закон за местните данъци и такси"],
+  },
+  { when: /земеделск\S* зем/i, links: ["Закон за земеделските земи"] },
+  {
+    when: /(?:^|[^А-Яа-я])(?:ПУП|ОУП|ЗУТ)(?:$|[^А-Яа-я])|устройствен\S* план|застрояван|презастро|разрешени\S* за строеж/,
+    links: ["Закон за устройство на територията"],
+    plovdiv: ["Градоустройство в Пловдив", "Закон за устройство на територията"],
+  },
+  { when: /кредитн\S* посредни/i, links: ["Провери кредитния посредник", "Преди да подпишеш кредит"] },
+  { when: /кредит|ипоте|лихв/i, links: ["Лихвите по кредитите", "Преди да подпишеш кредит"] },
+];
+
+export function guideLinksFor(title: string, categorySlug: string | undefined): GuideLink[] {
+  if (!categorySlug || !CATEGORIES_WITH_LINE.includes(categorySlug) || ABROAD.test(title)) return [];
+  const rule = RULES.find((r) => r.when.test(title));
+  if (!rule) return [];
+  const names = (PLOVDIV.test(title) && rule.plovdiv) || rule.links;
+  const all = GUIDE_TOPICS.flatMap((topic) => topic.links);
+  return names.map((name) => all.find((l) => l.title === name)).filter((l): l is GuideLink => Boolean(l));
+}

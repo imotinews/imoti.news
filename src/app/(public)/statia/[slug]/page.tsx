@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Container from "@/components/layout/Container";
+import GuideLine from "@/components/articles/GuideLine";
+import { guideLinksFor } from "@/lib/spravochnik";
 import AdSlotContainer from "@/components/ads/AdSlotContainer";
 import NewsletterForm from "@/components/layout/NewsletterForm";
 import ArticleImage from "@/components/articles/ArticleImage";
@@ -278,6 +280,8 @@ export default async function ArticlePage({
                 . Текстът е преразказ на imoti.news.
               </div>
             )}
+
+            <GuideLine links={guideLinksFor(article.title, article.category?.slug)} />
 
             <ShareButtons url={articleUrl} title={article.title} />
           </div>
