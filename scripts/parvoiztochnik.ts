@@ -1,6 +1,6 @@
 /**
- * Новина направо от институцията (правило на Ивайло, 30.12.2026): когато медия цитира НСИ, ЕЦБ
- * или Държавен вестник, медията е само сигнал. Този скрипт отваря страницата на самата институция
+ * Новина направо от институцията (правило на Ивайло, 30.12.2026): когато медия цитира НСИ, ЕЦБ,
+ * Евростат или Държавен вестник, медията е само сигнал. Този скрипт отваря страницата на самата институция
  * и я записва като оригинал за новина, със същия вид като събраните текстове.
  *
  *   npx.cmd tsx --env-file=.env scripts/parvoiztochnik.ts <адрес>        оригинал в drafts/inbox + номер за inbox:
@@ -47,6 +47,16 @@ const INSTITUTIONS: Record<string, Institution> = {
     source: "ЕЦБ — прессъобщения",
     accepts: "страница на ЕЦБ: https://www.ecb.europa.eu/…",
     allowed: () => true,
+    async read(url) {
+      const page = await extractArticleText(url);
+      return page && { title: page.title, date: page.publishedAt, text: page.text };
+    },
+  },
+  // Housing figures come from scripts/eurostat.ts; this is for its other pages.
+  "ec.europa.eu": {
+    source: "Евростат",
+    accepts: "съобщение на Евростат: https://ec.europa.eu/eurostat/web/products-…",
+    allowed: (u) => /^\/eurostat\/(en\/|bg\/)?web\/products-/.test(u.pathname),
     async read(url) {
       const page = await extractArticleText(url);
       return page && { title: page.title, date: page.publishedAt, text: page.text };
