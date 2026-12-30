@@ -26,14 +26,16 @@ export function wikimediaFileTitle(link: string): { title: string; apiHost: stri
   if (!/(^|\.)wikimedia\.org$|(^|\.)wikipedia\.org$/.test(host)) return null;
   const full = decodeURIComponent(url.pathname + url.hash);
 
+  // Wikimedia serves its files from two addresses: upload. and, for the smaller sizes, thumb.
+  const isFileHost = host === "upload.wikimedia.org" || host === "thumb.wikimedia.org";
   const named = full.match(/(?:File|Файл|Image|Картинка):([^#?]+)/i);
   if (named) {
-    const apiHost = host === "upload.wikimedia.org" ? "commons.wikimedia.org" : host;
+    const apiHost = isFileHost ? "commons.wikimedia.org" : host;
     return { title: `File:${named[1].replace(/_/g, " ").trim()}`, apiHost };
   }
   // https://upload.wikimedia.org/wikipedia/commons/a/ab/Name.jpg (or /thumb/.../1280px-Name.jpg)
   const upload = full.match(/\/wikipedia\/([^/]+)\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/]+)/);
-  if (host === "upload.wikimedia.org" && upload) {
+  if (isFileHost && upload) {
     const project = upload[1];
     const apiHost = project === "commons" ? "commons.wikimedia.org" : `${project}.wikipedia.org`;
     return { title: `File:${upload[2].replace(/_/g, " ")}`, apiHost };
