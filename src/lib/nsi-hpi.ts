@@ -12,6 +12,13 @@ export const NSI_PAGES = {
   regions: "https://www.nsi.bg/statistical-data/98/329",
 };
 
+// How many homes households bought, against the same quarter a year earlier
+// (ППЖ). Comes out together with the price index (added 30.12.2026).
+export const NSI_SALES_PAGES = {
+  cities: "https://www.nsi.bg/statistical-data/93/309",
+  country: "https://www.nsi.bg/statistical-data/94/315",
+};
+
 // Year-on-year change in per cent; null where NSI withholds it (low accuracy).
 export type NsiChange = { all: number | null; new: number | null; existing: number | null };
 export type NsiHousingData = {
@@ -35,7 +42,7 @@ export const NSI_REGION_OF: Record<string, string> = {
 const REGIONS = new Set(Object.values(NSI_REGION_OF));
 
 const ROMAN: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4 };
-const DWELLING: Record<string, keyof NsiChange> = { "Общ ИЦЖ": "all", "Нови жилища": "new", "Съществуващи жилища": "existing" };
+const DWELLING: Record<string, keyof NsiChange> = { "Общ ИЦЖ": "all", "Общ ППЖ": "all", "Нови жилища": "new", "Съществуващи жилища": "existing" };
 
 function decode(text: string) {
   return text
@@ -76,7 +83,7 @@ function collectCities(rows: string[][]) {
   for (const cells of rows) {
     const type = cells.find((c) => DWELLING[c]);
     if (!type || cells.length < 3) continue;
-    if (cells[0] && !DWELLING[cells[0]] && !/^H\./.test(cells[0])) area = cells[0];
+    if (cells[0] && !DWELLING[cells[0]] && !/^[HN]\./.test(cells[0])) area = cells[0];
     if (!area) continue;
     out[area] ??= { all: null, new: null, existing: null };
     out[area][DWELLING[type]] = num(cells[cells.length - 1]);
@@ -113,6 +120,22 @@ export function parseNsi(citiesHtml: string, regionsHtml: string): NsiHousingDat
     throw new Error(`непълни данни: ${Object.keys(cities).length} града, ${Object.keys(regions).length} района`);
   }
   return { quarter: c.quarter, cities, regions, country };
+}
+
+// Change in the number of sales; the country's page has no column for the place.
+export function parseNsiSales(citiesHtml: string, countryHtml: string) {
+  const c = readTable(citiesHtml);
+  const n = readTable(countryHtml);
+  if (c.quarter !== n.quarter) throw new Error(`продажби: различни тримесечия: ${c.quarter} и ${n.quarter}`);
+  const cities = collectCities(c.rows);
+  if (Object.keys(cities).length < 6) throw new Error(`продажби: непълни данни: ${Object.keys(cities).length} града`);
+  const country: NsiChange = { all: null, new: null, existing: null };
+  for (const cells of n.rows) {
+    const type = cells.find((x) => DWELLING[x]);
+    if (type) country[DWELLING[type]] = num(cells[cells.length - 1]);
+  }
+  if (country.all === null) throw new Error("продажби: няма число за страната");
+  return { quarter: c.quarter, cities, country };
 }
 
 // "III тримесечие на 2026 г."

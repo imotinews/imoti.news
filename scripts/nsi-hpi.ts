@@ -1,12 +1,15 @@
 // NSI's quarterly house price index from real sales (decided 24.12.2026).
 //
 //   npx.cmd tsx --env-file=.env scripts/nsi-hpi.ts         reads two NSI pages, saves a new quarter
-//   npx.cmd tsx --env-file=.env scripts/nsi-hpi.ts --dry   prints what it would save
+//   npx.cmd tsx --env-file=.env scripts/nsi-hpi.ts --dry   prints what it would save (--dry --sales: the number of sales too)
 //   ... --original   also for a quarter already saved: writes the original for the story
 //
 // A new quarter also gets an original for a story, like every collected text:
 // drafts/inbox/<day>/<id>.txt with NSI's figures and, for comparison, alo.bg's
 // asking prices for Plovdiv. NSI is a first-hand source (Google News).
+//
+// The original also has the number of homes sold against a year earlier (ППЖ,
+// added 30.12.2026): two more pages, read only when a story is due.
 //
 // Two requests to nsi.bg. NSI publishes about the 23rd-26th of March, June,
 // September and December; the city pages show the newest saved quarter.
@@ -15,7 +18,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { prisma } from "../src/lib/prisma";
-import { NSI_PAGES, parseNsi, quarterLabel, type NsiChange, type NsiHousingData } from "../src/lib/nsi-hpi";
+import { NSI_PAGES, NSI_SALES_PAGES, parseNsi, parseNsiSales, quarterLabel, type NsiChange, type NsiHousingData } from "../src/lib/nsi-hpi";
 
 const SOURCE_NAME = "НСИ";
 const localDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Europe/Sofia" });
@@ -50,6 +53,26 @@ async function aloPlovdiv() {
   ];
 }
 
+// Best effort: the price story is not held back if the sales pages change.
+async function salesLines(quarter: string) {
+  try {
+    const cities = await get(NSI_SALES_PAGES.cities);
+    await new Promise((r) => setTimeout(r, 2000));
+    const sales = parseNsiSales(cities, await get(NSI_SALES_PAGES.country));
+    if (sales.quarter !== quarter) throw new Error(`данните са за ${sales.quarter}`);
+    return [
+      "",
+      `--- НСИ, брой продажби на жилища (ППЖ), ${quarterLabel(quarter)}: промяна спрямо същото тримесечие на предходната година. Предварителни данни; само покупки от домакинства. ---`,
+      line("Общо за страната", sales.country),
+      ...Object.entries(sales.cities).map(([c, v]) => line(c, v)),
+      `Страници: ${NSI_SALES_PAGES.cities} и ${NSI_SALES_PAGES.country}`,
+    ];
+  } catch (e) {
+    console.error("Броят продажби не е прочетен:", e instanceof Error ? e.message : e);
+    return [];
+  }
+}
+
 async function writeOriginal(data: NsiHousingData) {
   let source = await prisma.source.findFirst({ where: { name: SOURCE_NAME } });
   // Inactive on purpose: the collector never visits it, only this script fills it.
@@ -77,6 +100,7 @@ async function writeOriginal(data: NsiHousingData) {
     `Статистически райони (${NSI_PAGES.regions}):`,
     ...(data.country ? [line("Общо за страната", data.country)] : []),
     ...Object.entries(data.regions).map(([r, v]) => line(`${r} район`, v)),
+    ...(await salesLines(data.quarter)),
     ...(await aloPlovdiv()),
     "",
   ];
@@ -105,7 +129,10 @@ async function main() {
   for (const [area, v] of Object.entries({ ...data.cities, ...data.regions, "Страната": data.country! })) {
     console.log(`  ${area}: общо ${v.all ?? "–"}, нови ${v.new ?? "–"}, съществуващи ${v.existing ?? "–"}`);
   }
-  if (dry) return;
+  if (dry) {
+    if (process.argv.includes("--sales")) console.log((await salesLines(data.quarter)).join("\n"));
+    return;
+  }
   await prisma.nsiHousingIndex.upsert({
     where: { quarter: data.quarter },
     create: { quarter: data.quarter, data },
