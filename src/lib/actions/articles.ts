@@ -15,6 +15,7 @@ import { applyCategoryStockPhotoFallback } from "@/lib/actions/stock-photo-fallb
 import { fetchPhotoFromLink } from "@/lib/images/from-link";
 import { makeImageStat, parseImageStats, statMissingFromText, type ImageStat } from "@/lib/image-stats";
 import { LEAD_STATS } from "@/lib/leads";
+import { findPlaceInHeadline } from "@/lib/cities";
 import { Prisma } from "@prisma/client";
 import { youtubeIdFrom } from "@/lib/youtube";
 
@@ -288,10 +289,39 @@ export async function setArticleImageFromUrl(
     return { status: "error", message: (error as Error).message };
   }
 
-  const url = await uploadImage({ bytes: photo.bytes, contentType: photo.contentType }, id);
+  // A photo he took from a link for a story is one he likes, so it is kept in
+  // the stock pool for other stories without asking (decided 31.12.2026).
+  // Wikimedia photos get the place in the headline and are then picked for its
+  // stories by themselves. All others wait to be chosen by hand: a building
+  // firm's photo shows one building, not the town.
+  const kept = await prisma.stockPhoto.findFirst({
+    where: { sourceUrl: photo.sourceUrl },
+    select: { id: true, imageUrl: true, city: true },
+  });
+  const url = kept?.imageUrl ?? (await uploadImage({ bytes: photo.bytes, contentType: photo.contentType }, id));
+  let place = kept?.city ?? null;
+  if (kept) {
+    await prisma.stockPhoto.update({ where: { id: kept.id }, data: { lastUsedAt: new Date() } });
+  } else {
+    const article = await prisma.article.findUnique({ where: { id }, select: { title: true } });
+    const fromWikimedia = photo.credit.source?.includes("Wikimedia") ?? false;
+    place = article && fromWikimedia ? findPlaceInHeadline(article.title) : null;
+    await prisma.stockPhoto.create({
+      data: {
+        imageUrl: url,
+        city: place,
+        lastUsedAt: new Date(),
+        attributionName: photo.credit.name,
+        attributionUrl: photo.credit.url,
+        attributionSource: photo.credit.source,
+        sourceUrl: photo.sourceUrl,
+      },
+    });
+  }
   await replaceArticleImage(id, url, photo.credit, { url: photo.sourceUrl, at: new Date() });
+  revalidatePath("/admin/stock-photos");
 
-  return { status: "success" };
+  return { status: "success", message: `Запазена е и в „Stock снимки“${place ? ` (${place})` : ""}.` };
 }
 
 export async function generateArticleImage(

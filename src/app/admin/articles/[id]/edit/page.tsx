@@ -2,6 +2,7 @@ import Link from "next/link";
 import { parseImageStats } from "@/lib/image-stats";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { stockChoicesFor } from "@/lib/stock-choices";
 import { updateArticle } from "@/lib/actions/articles";
 import ArticleForm from "@/components/admin/ArticleForm";
 import ArticleImagePanel from "@/components/admin/ArticleImagePanel";
@@ -20,7 +21,7 @@ export default async function EditArticlePage({
   const [article, categories, stockPhotos] = await Promise.all([
     prisma.article.findUnique({ where: { id }, include: { photos: { orderBy: { order: "asc" } } } }),
     prisma.category.findMany({ orderBy: { name: "asc" } }),
-    prisma.stockPhoto.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
+    stockChoicesFor(id),
   ]);
 
   if (!article) {

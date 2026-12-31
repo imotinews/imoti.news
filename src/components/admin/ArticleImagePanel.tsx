@@ -140,6 +140,9 @@ export default function ArticleImagePanel({
           {urlState.status === "error" && (
             <p className="mt-1 text-xs text-red-600">{urlState.message}</p>
           )}
+          {urlState.status === "success" && urlState.message && (
+            <p className="mt-1 text-xs text-up">{urlState.message}</p>
+          )}
         </form>
 
         <form action={genFormAction}>

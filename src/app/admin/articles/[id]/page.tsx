@@ -2,6 +2,7 @@ import Link from "next/link";
 import { parseImageStats } from "@/lib/image-stats";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { stockChoicesFor } from "@/lib/stock-choices";
 import ArticleImagePanel from "@/components/admin/ArticleImagePanel";
 import ArticleGalleryPanel from "@/components/admin/ArticleGalleryPanel";
 import ArticleActionsPanel from "@/components/admin/ArticleActionsPanel";
@@ -19,7 +20,7 @@ export default async function ArticlePreviewPage({
       include: { category: true, photos: { orderBy: { order: "asc" } } },
       omit: { evidence: false },
     }),
-    prisma.stockPhoto.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
+    stockChoicesFor(id),
   ]);
 
   if (!article) {
